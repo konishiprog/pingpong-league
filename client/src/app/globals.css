@@ -1,0 +1,410 @@
+:root {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #6b7785;
+  --line: #dde3ea;
+  --accent: #0b5cad;
+  --win: #e8f4ea;
+  --lose: #fbeaea;
+  --gold: #d4a017;
+  --silver: #9aa5b1;
+  --bronze: #b0703c;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  line-height: 1.6;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+.container.wide {
+  max-width: 1280px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin: 16px 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.error {
+  background: var(--lose);
+  color: #a61b1b;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+input,
+select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 1em;
+}
+button,
+.rename summary {
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 1em;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+button:hover,
+.rename summary:hover {
+  background: var(--accent);
+  color: #fff;
+}
+button.primary {
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 20px;
+}
+button.danger {
+  border-color: #c62828;
+  color: #c62828;
+}
+button.danger:hover {
+  background: #c62828;
+  color: #fff;
+}
+button.primary:hover {
+  background: #094a8c;
+}
+button.small,
+.rename summary.small {
+  padding: 2px 8px;
+  font-size: 0.85em;
+}
+.inline-form {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+.inline-form input {
+  flex: 1;
+}
+.name-form .inline-form {
+  margin-bottom: 4px;
+}
+.name-form:has(input:invalid:not(:placeholder-shown)) .field-error {
+  display: block;
+}
+form:invalid button[type="submit"] {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  pointer-events: none;
+}
+.field-error {
+  display: none;
+  margin: 0 0 12px;
+  color: #c62828;
+  font-size: 0.85em;
+}
+.button-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.button-row.compact {
+  justify-content: center;
+  margin-top: 0;
+}
+button:disabled {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.register-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.register-form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9em;
+}
+.team-select {
+  display: flex;
+  gap: 4px;
+}
+.setting-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+.setting-form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9em;
+}
+.setting-form input,
+.setting-form select {
+  width: 140px;
+}
+
+.project-list {
+  list-style: none;
+  padding: 0;
+}
+.project-list li {
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+}
+.project-list li:has(a:hover) {
+  border-color: var(--accent);
+  background: #eef4fb;
+}
+.project-list a {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.project-list a:hover strong {
+  text-decoration: underline;
+}
+.project-actions {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.rename summary {
+  list-style: none;
+}
+.rename summary::-webkit-details-marker {
+  display: none;
+}
+.rename[open] summary {
+  background: var(--accent);
+  color: #fff;
+}
+.rename-form {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.rename-form input {
+  width: 200px;
+}
+
+.project-header h1 {
+  margin: 4px 0 12px;
+}
+.back {
+  font-size: 0.9em;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--line);
+  flex-wrap: wrap;
+}
+.tab {
+  padding: 8px 14px;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+.sub-tabs {
+  margin-bottom: 8px;
+}
+.sub-tabs .tab {
+  font-size: 0.9em;
+}
+.tab:hover {
+  color: var(--accent);
+}
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+}
+.table th,
+.table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.table .left {
+  text-align: left;
+}
+.table .right {
+  text-align: right;
+}
+.code {
+  display: inline-block;
+  min-width: 1.8em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-weight: 600;
+  text-align: center;
+}
+
+.round h2 {
+  margin-top: 0;
+}
+.table-no {
+  width: 70px;
+  color: var(--muted);
+}
+.winner {
+  font-weight: 700;
+}
+.score-form {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+.score-form select {
+  width: 52px;
+  text-align: center;
+}
+.status-switch {
+  display: inline-flex;
+}
+.status-switch button {
+  border-radius: 0;
+  margin-left: -1px;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.status-switch button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.status-switch button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.status-switch button:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+.status-switch button:disabled {
+  background: var(--bg);
+  color: var(--line);
+  cursor: not-allowed;
+}
+.status-switch button.active {
+  color: #fff;
+  border-color: transparent;
+}
+.status-switch button.before.active {
+  background: var(--silver);
+}
+.status-switch button.playing.active {
+  background: #e65100;
+}
+.status-switch button.finished.active {
+  background: var(--accent);
+}
+.rest {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.standings thead th {
+  background: #1d2b3a;
+  color: #fff;
+}
+.standings tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+.standings .rank {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.standings .points {
+  font-weight: 700;
+  color: var(--accent);
+}
+.standings tr.top1 td:first-child {
+  border-left: 6px solid var(--gold);
+}
+.standings tr.top2 td:first-child {
+  border-left: 6px solid var(--silver);
+}
+.standings tr.top3 td:first-child {
+  border-left: 6px solid var(--bronze);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+.league th,
+.league td {
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  font-size: 0.9em;
+}
+.league thead th {
+  background: var(--bg);
+}
+.league th.opponent {
+  width: 3.5em;
+  min-width: 3.5em;
+}
+.league td.self {
+  background: repeating-linear-gradient(
+    45deg,
+    #eef1f4,
+    #eef1f4 4px,
+    #fff 4px,
+    #fff 8px
+  );
+}
+.league td.win {
+  background: var(--win);
+}
+.league td.lose {
+  background: var(--lose);
+}
+.league .points {
+  font-weight: 700;
+}
