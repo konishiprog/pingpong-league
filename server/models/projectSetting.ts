@@ -1,7 +1,7 @@
 export {};
 ('use strict');
 const { Model } = require('sequelize');
-const { DEFAULT_SET_COUNT } = require('../constants');
+const { DEFAULT_MATCH_TYPE, DEFAULT_SET_COUNT } = require('../constants');
 
 module.exports = (sequelize: any, DataTypes: any) => {
     class ProjectSetting extends Model {
@@ -29,6 +29,11 @@ module.exports = (sequelize: any, DataTypes: any) => {
                 type: DataTypes.INTEGER,
                 allowNull: false,
                 defaultValue: DEFAULT_SET_COUNT,
+            },
+            matchType: {
+                type: DataTypes.STRING,
+                allowNull: false,
+                defaultValue: DEFAULT_MATCH_TYPE,
             },
             scheduledAt: {
                 type: DataTypes.DATE,

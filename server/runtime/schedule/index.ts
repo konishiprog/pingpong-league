@@ -1,7 +1,7 @@
 'use strict';
 
 import { generateSchedule, validate } from './scheduler';
-import { badRequest, isUuid, notFound } from '../utils';
+import { badRequest, isUuid, notFound, teamIncludes } from '../utils';
 import { MATCH_STATUS, MIN_PLAYER_COUNT } from '../../constants';
 import { MESSAGES } from '../messages';
 
@@ -22,14 +22,14 @@ async function getByProject(projectId: string) {
                 model: db.Match,
                 as: 'matches',
                 include: [
-                    { model: db.Player, as: 'player1', include: [{ model: db.Team, as: 'team' }] },
-                    { model: db.Player, as: 'player2', include: [{ model: db.Team, as: 'team' }] },
+                    { model: db.Player, as: 'player1', include: teamIncludes(db) },
+                    { model: db.Player, as: 'player2', include: teamIncludes(db) },
                 ],
             },
             {
                 model: db.Rest,
                 as: 'rests',
-                include: [{ model: db.Player, as: 'player', include: [{ model: db.Team, as: 'team' }] }],
+                include: [{ model: db.Player, as: 'player', include: teamIncludes(db) }],
             },
         ],
         order: [

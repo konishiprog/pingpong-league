@@ -6,7 +6,7 @@ import { request } from "@/lib/api";
 import type { MatchStatus } from "@/lib/constants";
 import { HOME_PATH, PROJECT_TAB, projectPath } from "@/lib/routes";
 import { translate } from "@/lib/translate";
-import type { Project } from "@/lib/types";
+import type { Project, ProjectDetail } from "@/lib/types";
 
 function fail(path: string, message: string): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
@@ -27,6 +27,13 @@ async function send<T>(path: string, call: () => Promise<T>): Promise<T> {
 
 const text = (formData: FormData, key: string) =>
   String(formData.get(key) ?? "");
+
+const playerBody = (formData: FormData) => ({
+  name: text(formData, "name"),
+  teamName: text(formData, "teamName"),
+  partnerName: text(formData, "partnerName"),
+  partnerTeamName: text(formData, "partnerTeamName"),
+});
 
 export async function createProject(formData: FormData) {
   const project = await send(HOME_PATH, () =>
@@ -63,6 +70,7 @@ export async function saveSetting(projectId: string, formData: FormData) {
       body: {
         tableCount: text(formData, "tableCount"),
         setCount: text(formData, "setCount"),
+        matchType: text(formData, "matchType"),
       },
     }),
   );
@@ -78,26 +86,75 @@ export async function updatePlayer(
   await send(path, () =>
     request(`/api/players/${playerId}`, {
       method: "PUT",
-      body: {
-        name: text(formData, "name"),
-        teamName: text(formData, "teamName"),
-      },
+      body: playerBody(formData),
     }),
   );
   revalidatePath(path);
 }
 
+const selectedIds = (formData: FormData, key: string) =>
+  formData.getAll(key).map(String).filter(Boolean);
+
+const singleBody = (name: string, teamName: string) => ({
+  name,
+  teamName,
+  partnerName: "",
+  partnerTeamName: "",
+});
+
+const registrations = (projectId: string, formData: FormData) => {
+  const body = playerBody(formData);
+  return [
+    { projectIds: [projectId], body },
+    {
+      projectIds: selectedIds(formData, "projectIds"),
+      body: singleBody(body.name, body.teamName),
+    },
+    {
+      projectIds: selectedIds(formData, "partnerProjectIds"),
+      body: singleBody(body.partnerName, body.partnerTeamName),
+    },
+  ].flatMap(({ projectIds, body }) =>
+    projectIds.map((targetId) => ({ targetId, body })),
+  );
+};
+
+export async function findDuplicatedProjectNames(
+  projectId: string,
+  formData: FormData,
+) {
+  const targets = registrations(projectId, formData);
+  const projects = await send(projectPath(projectId), () =>
+    Promise.all(
+      targets.map(({ targetId }) =>
+        request<ProjectDetail>(`/api/projects/${targetId}`),
+      ),
+    ),
+  );
+  const duplicatedNames = projects.flatMap((project, index) => {
+    const { body } = targets[index];
+    const names = [body.name, body.partnerName]
+      .map((name) => name.trim())
+      .filter(Boolean);
+    return project.players.some((player) =>
+      [player.name, player.partnerName].some((name) => name && names.includes(name)),
+    )
+      ? [project.name]
+      : [];
+  });
+  return [...new Set(duplicatedNames)];
+}
+
 export async function addPlayer(projectId: string, formData: FormData) {
   const path = projectPath(projectId);
-  await send(path, () =>
-    request(`/api/projects/${projectId}/players`, {
-      method: "POST",
-      body: {
-        name: text(formData, "name"),
-        teamName: text(formData, "teamName"),
-      },
-    }),
-  );
+  for (const { targetId, body } of registrations(projectId, formData)) {
+    await send(path, () =>
+      request(`/api/projects/${targetId}/players`, {
+        method: "POST",
+        body,
+      }),
+    );
+  }
   revalidatePath(path);
 }
 

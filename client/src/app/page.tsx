@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { request } from "@/lib/api";
+import { getProjects } from "@/lib/api";
 import { projectPath } from "@/lib/routes";
 import { translate } from "@/lib/translate";
-import type { ProjectSummary } from "@/lib/types";
 import { createProject, deleteProject, renameProject } from "./actions";
 import { ErrorMessage } from "@/components/ProjectNav";
 
@@ -59,7 +58,7 @@ export default async function Home({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  const projects = await request<ProjectSummary[]>("/api/projects");
+  const projects = await getProjects();
   const projectNames = projects.map((project) => project.name);
 
   return (

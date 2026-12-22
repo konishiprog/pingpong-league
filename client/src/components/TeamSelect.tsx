@@ -1,31 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { Dropdown } from "@/components/Dropdown";
 import { translate } from "@/lib/translate";
 
 const NEW_TEAM = "__new__";
 
 export function useTeamSelect(initialTeamName: string) {
-  const [selectedTeam, setSelectedTeam] = useState(initialTeamName);
-  const [newTeamName, setNewTeamName] = useState("");
-  const isNewTeam = selectedTeam === NEW_TEAM;
-  const teamName = isNewTeam ? newTeamName.trim() : selectedTeam;
-
-  const selectTeam = (name: string) => {
-    setSelectedTeam(name);
-    setNewTeamName("");
-  };
-
-  return {
-    selectedTeam,
-    setSelectedTeam,
-    newTeamName,
-    setNewTeamName,
-    isNewTeam,
-    teamName,
-    isValid: !isNewTeam || teamName !== "",
-    selectTeam,
-  };
+  const [teamName, selectTeam] = useState(initialTeamName);
+  return { teamName, selectTeam };
 }
 
 export function TeamSelect({
@@ -35,33 +18,63 @@ export function TeamSelect({
   teamNames: string[];
   team: ReturnType<typeof useTeamSelect>;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [newTeamName, setNewTeamName] = useState("");
   const options =
-    team.selectedTeam && !team.isNewTeam && !teamNames.includes(team.selectedTeam)
-      ? [...teamNames, team.selectedTeam]
+    team.teamName && !teamNames.includes(team.teamName)
+      ? [...teamNames, team.teamName]
       : teamNames;
+
+  const changeTeam = (teamName: string) => {
+    if (teamName === NEW_TEAM) {
+      setNewTeamName("");
+      dialogRef.current?.showModal();
+      return;
+    }
+    team.selectTeam(teamName);
+  };
+
+  const addTeam = () => {
+    if (newTeamName.trim() === "") return;
+    team.selectTeam(newTeamName.trim());
+    dialogRef.current?.close();
+  };
+
+  const addTeamOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    addTeam();
+  };
 
   return (
     <div className="team-select">
-      <select
-        value={team.selectedTeam}
-        onChange={(event) => team.setSelectedTeam(event.target.value)}
-      >
-        <option value="">{translate("player-list.team.none")}</option>
-        {options.map((teamName) => (
-          <option key={teamName} value={teamName}>
-            {teamName}
-          </option>
-        ))}
-        <option value={NEW_TEAM}>{translate("player-list.team.new")}</option>
-      </select>
-      {team.isNewTeam && (
+      <Dropdown
+        options={[
+          { value: "", label: translate("player-list.team.none") },
+          ...options.map((teamName) => ({ value: teamName, label: teamName })),
+          { value: NEW_TEAM, label: translate("player-list.team.new") },
+        ]}
+        value={team.teamName}
+        onChange={changeTeam}
+      />
+      <dialog ref={dialogRef} className="dialog">
+        <h3>{translate("player-list.team.new")}</h3>
         <input
-          value={team.newTeamName}
-          onChange={(event) => team.setNewTeamName(event.target.value)}
+          value={newTeamName}
+          onChange={(event) => setNewTeamName(event.target.value)}
+          onKeyDown={addTeamOnEnter}
           placeholder={translate("player-list.team.placeholder")}
           autoFocus
         />
-      )}
+        <div className="button-row">
+          <button type="button" onClick={addTeam} disabled={newTeamName.trim() === ""}>
+            {translate("player-list.button.add")}
+          </button>
+          <button type="button" onClick={() => dialogRef.current?.close()}>
+            {translate("player-list.button.cancel")}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

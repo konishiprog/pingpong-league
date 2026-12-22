@@ -1,6 +1,6 @@
 'use strict';
 
-import { badRequest, isUuid, notFound } from '../utils';
+import { badRequest, isUuid, notFound, teamIncludes } from '../utils';
 import { MESSAGES } from '../messages';
 
 export {};
@@ -30,7 +30,7 @@ async function getById(projectId: string) {
         ? await db.Project.findByPk(projectId, {
               include: [
                   { model: db.ProjectSetting, as: 'setting' },
-                  { model: db.Player, as: 'players', include: [{ model: db.Team, as: 'team' }] },
+                  { model: db.Player, as: 'players', include: teamIncludes(db) },
               ],
               order: [[{ model: db.Player, as: 'players' }, 'sortOrder', 'ASC']],
           })
