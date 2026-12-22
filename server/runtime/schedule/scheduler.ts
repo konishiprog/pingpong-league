@@ -24,23 +24,20 @@ type Plan = {
     maxSpread: number;
     totalSpread: number;
     totalWaiting: number;
-    mixImbalance: number;
-    sameTeamEarliness: number;
+    paceImbalance: number;
 };
 
-type TeamMix = {
-    categoryOf: (pair: Pair) => string;
-    isSameTeam: (pair: Pair) => boolean;
-    totals: Map<string, number>;
-    initialPlayed: Map<string, number>;
+type TeamPace = {
+    teamOf: number[];
+    totals: number[][];
+    initialPlayed: number[][];
 };
 
 const UINT32_RANGE = 2 ** 32;
 const PLAN_TRIES = 60;
 const ROUND_TRIES = 30;
 const RESTED = -1;
-const SAME_TEAM_DELAY = 1;
-const SAME_TEAM_PREFIX = 'same:';
+const NO_TEAM = 'no-team';
 
 function makeRandom(seed: number) {
     let state = seed >>> 0;
@@ -100,6 +97,27 @@ function assignTables(round: Pair[], availableTables: number[], lastTable: numbe
     return { tabled, waiting };
 }
 
+const paceOf = (teamPace: TeamPace, playedVs: number[][], player: number, team: number) =>
+    playedVs[player][team] / teamPace.totals[player][team];
+
+const pairPace = (teamPace: TeamPace, playedVs: number[][], [indexA, indexB]: Pair) =>
+    paceOf(teamPace, playedVs, indexA, teamPace.teamOf[indexB]) +
+    paceOf(teamPace, playedVs, indexB, teamPace.teamOf[indexA]);
+
+function addPlayedVs(teamPace: TeamPace, playedVs: number[][], [indexA, indexB]: Pair) {
+    playedVs[indexA][teamPace.teamOf[indexB]]++;
+    playedVs[indexB][teamPace.teamOf[indexA]]++;
+}
+
+function paceGap(teamPace: TeamPace, playedVs: number[][]) {
+    return playedVs.reduce((sum, _, player) => {
+        const paces = teamPace.totals[player].flatMap((total, team) =>
+            total > 0 ? [paceOf(teamPace, playedVs, player, team)] : []
+        );
+        return paces.length > 1 ? sum + Math.max(...paces) - Math.min(...paces) : sum;
+    }, 0);
+}
+
 const compareScores = (scoreA: number[], scoreB: number[]) =>
     scoreA.reduce((result, value, index) => result || value - scoreB[index], 0);
 
@@ -109,8 +127,8 @@ function pickRound(
     lastTable: number[],
     availableTables: number[],
     blocked: Set<number>,
-    teamMix: TeamMix,
-    categoryPlayed: Map<string, number>,
+    teamPace: TeamPace,
+    playedVs: number[][],
     random: () => number
 ) {
     const playerIndexes = [...played.keys()].filter(player => !blocked.has(player));
@@ -122,12 +140,8 @@ function pickRound(
     for (let attempt = 0; attempt < ROUND_TRIES; attempt++) {
         const busy = new Set<number>();
         const round: Pair[] = [];
-        const roundCategoryPlayed = new Map(categoryPlayed);
-        const pairCost = (pair: Pair) => {
-            const category = teamMix.categoryOf(pair);
-            const progress = (roundCategoryPlayed.get(category) ?? 0) / teamMix.totals.get(category)!;
-            return progress + (teamMix.isSameTeam(pair) ? SAME_TEAM_DELAY : 0);
-        };
+        const roundPlayedVs = playedVs.map(row => [...row]);
+        const pairCost = (pair: Pair) => pairPace(teamPace, roundPlayedVs, pair);
         let costSum = 0;
         for (const player of shuffle(playerIndexes, random).sort(byPlayed)) {
             if (round.length >= availableTables.length) break;
@@ -145,8 +159,7 @@ function pickRound(
             if (candidates.length === 0) continue;
             const pair: Pair = [player, candidates[0]];
             costSum += pairCost(pair);
-            const category = teamMix.categoryOf(pair);
-            roundCategoryPlayed.set(category, (roundCategoryPlayed.get(category) ?? 0) + 1);
+            addPlayedVs(teamPace, roundPlayedVs, pair);
             busy.add(player);
             busy.add(candidates[0]);
             round.push(pair);
@@ -168,11 +181,11 @@ function buildPlan(
     initialLastTable: number[],
     tableCount: number,
     currentRound: { freeTables: number[]; blocked: Set<number> },
-    teamMix: TeamMix,
+    teamPace: TeamPace,
     random: () => number
 ) {
     const opponents = initialOpponents.map(set => new Set(set));
-    const categoryPlayed = new Map(teamMix.initialPlayed);
+    const playedVs = teamPace.initialPlayed.map(row => [...row]);
     const played = [...initialPlayed];
     let lastTable = [...initialLastTable];
     let remainingMatches = opponents.reduce((sum, set) => sum + set.size, 0) / 2;
@@ -184,10 +197,8 @@ function buildPlan(
         maxSpread: 0,
         totalSpread: 0,
         totalWaiting: 0,
-        mixImbalance: 0,
-        sameTeamEarliness: 0,
+        paceImbalance: 0,
     };
-    const crossCategories = [...teamMix.totals.keys()].filter(category => !category.startsWith(SAME_TEAM_PREFIX));
 
     const applyRound = (tabled: TabledPair[]) => {
         for (const { pair, table } of tabled) {
@@ -198,8 +209,7 @@ function buildPlan(
             played[indexB]++;
             lastTable[indexA] = table;
             lastTable[indexB] = table;
-            const category = teamMix.categoryOf(pair);
-            categoryPlayed.set(category, (categoryPlayed.get(category) ?? 0) + 1);
+            addPlayedVs(teamPace, playedVs, pair);
         }
         remainingMatches -= tabled.length;
     };
@@ -211,8 +221,8 @@ function buildPlan(
             lastTable,
             currentRound.freeTables,
             currentRound.blocked,
-            teamMix,
-            categoryPlayed,
+            teamPace,
+            playedVs,
             random
         ).tabled;
         applyRound(plan.currentRound);
@@ -225,8 +235,8 @@ function buildPlan(
             lastTable,
             allTables,
             noBlocked,
-            teamMix,
-            categoryPlayed,
+            teamPace,
+            playedVs,
             random
         );
         lastTable = played.map(() => RESTED);
@@ -235,21 +245,9 @@ function buildPlan(
         plan.maxSpread = Math.max(plan.maxSpread, spread);
         plan.totalSpread += spread;
         plan.totalWaiting += waiting;
-        const progresses = crossCategories.map(
-            category => (categoryPlayed.get(category) ?? 0) / teamMix.totals.get(category)!
-        );
-        if (progresses.length > 0) plan.mixImbalance += Math.max(...progresses) - Math.min(...progresses);
+        plan.paceImbalance += paceGap(teamPace, playedVs);
         plan.rounds.push(tabled);
     }
-    const isSameTeam = teamMix.isSameTeam;
-
-    const roundCount = plan.rounds.length + 1;
-    plan.sameTeamEarliness =
-        plan.currentRound.filter(({ pair }) => isSameTeam(pair)).length * roundCount +
-        plan.rounds.reduce(
-            (sum, round, index) => sum + round.filter(({ pair }) => isSameTeam(pair)).length * (roundCount - index - 1),
-            0
-        );
     return plan;
 }
 
@@ -257,8 +255,7 @@ const comparePlans = (planA: Plan, planB: Plan) =>
     planB.currentRound.length - planA.currentRound.length ||
     planA.maxSpread - planB.maxSpread ||
     planA.rounds.length - planB.rounds.length ||
-    planA.mixImbalance - planB.mixImbalance ||
-    planA.sameTeamEarliness - planB.sameTeamEarliness ||
+    planA.paceImbalance - planB.paceImbalance ||
     planA.totalWaiting - planB.totalWaiting ||
     planA.totalSpread - planB.totalSpread;
 
@@ -296,31 +293,25 @@ export function generateSchedule(
         blocked: new Set(currentRound.busyPlayerIds.map(playerId => indexById.get(playerId)!)),
     };
 
-    const teamKeys = players.map((player, index) => player.teamId ?? `solo-${index}`);
     const isSameTeam = ([indexA, indexB]: Pair) =>
         players[indexA].teamId !== null && players[indexA].teamId === players[indexB].teamId;
-    const categoryOf = (pair: Pair) =>
-        isSameTeam(pair)
-            ? `${SAME_TEAM_PREFIX}${teamKeys[pair[0]]}`
-            : pair
-                  .map(index => teamKeys[index])
-                  .sort()
-                  .join('|');
-    const totals = new Map<string, number>();
-    const initialPlayed = new Map<string, number>();
+    const teamKeys = [...new Set(players.map(player => player.teamId ?? NO_TEAM))];
+    const teamOf = players.map(player => teamKeys.indexOf(player.teamId ?? NO_TEAM));
+    const totals = players.map(() => teamKeys.map(() => 0));
+    const initialPlayed = players.map(() => teamKeys.map(() => 0));
     for (let indexA = 0; indexA < players.length; indexA++) {
-        for (let indexB = indexA + 1; indexB < players.length; indexB++) {
-            const category = categoryOf([indexA, indexB]);
-            totals.set(category, (totals.get(category) ?? 0) + 1);
-            if (!opponents[indexA].has(indexB)) initialPlayed.set(category, (initialPlayed.get(category) ?? 0) + 1);
+        for (let indexB = 0; indexB < players.length; indexB++) {
+            if (indexA === indexB) continue;
+            totals[indexA][teamOf[indexB]]++;
+            if (!opponents[indexA].has(indexB)) initialPlayed[indexA][teamOf[indexB]]++;
         }
     }
-    const teamMix: TeamMix = { categoryOf, isSameTeam, totals, initialPlayed };
+    const teamPace: TeamPace = { teamOf, totals, initialPlayed };
 
     const random = makeRandom(seed);
     let best: Plan | null = null;
     for (let attempt = 0; attempt < tries; attempt++) {
-        const plan = buildPlan(opponents, played, lastTable, tableCount, current, teamMix, random);
+        const plan = buildPlan(opponents, played, lastTable, tableCount, current, teamPace, random);
         if (!best || comparePlans(plan, best) < 0) best = plan;
     }
 
