@@ -6,47 +6,95 @@ import { TeamSelect, useTeamSelect } from "@/components/TeamSelect";
 import { translate } from "@/lib/translate";
 import type { Player } from "@/lib/types";
 
+function useMember(savedName: string, savedTeamName: string) {
+  const team = useTeamSelect(savedTeamName);
+  const [name, setName] = useState(savedName);
+  return {
+    team,
+    name,
+    setName,
+    isFilled: name.trim() !== "",
+    isChanged: name.trim() !== savedName || team.teamName !== savedTeamName,
+  };
+}
+
+function MemberCells({
+  formId,
+  teamNames,
+  member,
+  teamInputName,
+  nameInputName,
+}: {
+  formId: string;
+  teamNames: string[];
+  member: ReturnType<typeof useMember>;
+  teamInputName: string;
+  nameInputName: string;
+}) {
+  return (
+    <>
+      <td className="left">
+        <TeamSelect teamNames={teamNames} team={member.team} />
+        <input
+          type="hidden"
+          name={teamInputName}
+          value={member.team.teamName}
+          form={formId}
+        />
+      </td>
+      <td>
+        <input
+          name={nameInputName}
+          value={member.name}
+          onChange={(event) => member.setName(event.target.value)}
+          form={formId}
+        />
+      </td>
+    </>
+  );
+}
+
 export function PlayerRow({
   projectId,
   player,
   teamNames,
+  isDouble,
 }: {
   projectId: string;
   player: Player;
   teamNames: string[];
+  isDouble: boolean;
 }) {
-  const savedTeamName = player.team?.name ?? "";
-  const team = useTeamSelect(savedTeamName);
-  const [name, setName] = useState(player.name);
+  const member = useMember(player.name, player.team?.name ?? "");
+  const partner = useMember(player.partnerName ?? "", player.partnerTeam?.name ?? "");
 
   const formId = `player-${player.id}`;
   const canSave =
-    name.trim() !== "" &&
-    team.isValid &&
-    (name.trim() !== player.name || team.teamName !== savedTeamName);
+    member.isFilled &&
+    (!isDouble || partner.isFilled) &&
+    (member.isChanged || (isDouble && partner.isChanged));
 
   return (
     <tr>
       <td>
         <span className="code">{player.sortOrder + 1}</span>
       </td>
-      <td className="left">
-        <TeamSelect teamNames={teamNames} team={team} />
-        <input
-          type="hidden"
-          name="teamName"
-          value={team.teamName}
-          form={formId}
+      <MemberCells
+        formId={formId}
+        teamNames={teamNames}
+        member={member}
+        teamInputName="teamName"
+        nameInputName="name"
+      />
+      {isDouble && (
+        <MemberCells
+          formId={formId}
+          teamNames={teamNames}
+          member={partner}
+          teamInputName="partnerTeamName"
+          nameInputName="partnerName"
         />
-      </td>
-      <td>
-        <input
-          name="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          form={formId}
-        />
-      </td>
+      )}
       <td>
         <form
           id={formId}

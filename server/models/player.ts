@@ -7,6 +7,7 @@ module.exports = (sequelize: any, DataTypes: any) => {
         static associate(models: any) {
             Player.belongsTo(models.Project, { foreignKey: 'projectId', onDelete: 'CASCADE' });
             Player.belongsTo(models.Team, { foreignKey: 'teamId', as: 'team', onDelete: 'SET NULL' });
+            Player.belongsTo(models.Team, { foreignKey: 'partnerTeamId', as: 'partnerTeam', onDelete: 'SET NULL' });
             Player.hasMany(models.Match, { foreignKey: 'player1Id', as: 'matchesAsP1', onDelete: 'CASCADE' });
             Player.hasMany(models.Match, { foreignKey: 'player2Id', as: 'matchesAsP2', onDelete: 'CASCADE' });
             Player.hasMany(models.Rest, { foreignKey: 'playerId', as: 'rests', onDelete: 'CASCADE' });
@@ -38,6 +39,19 @@ module.exports = (sequelize: any, DataTypes: any) => {
                 allowNull: false,
             },
             teamId: {
+                type: DataTypes.UUID,
+                allowNull: true,
+                references: {
+                    model: 'Teams',
+                    key: 'id',
+                },
+                onDelete: 'SET NULL',
+            },
+            partnerName: {
+                type: DataTypes.STRING,
+                allowNull: true,
+            },
+            partnerTeamId: {
                 type: DataTypes.UUID,
                 allowNull: true,
                 references: {

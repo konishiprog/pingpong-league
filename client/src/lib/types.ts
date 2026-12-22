@@ -1,9 +1,10 @@
-import type { MatchStatus } from "./constants";
+import type { MatchStatus, MatchType } from "./constants";
 
 export type ProjectSetting = {
   projectId: string;
   tableCount: number;
   setCount: number;
+  matchType: MatchType;
   scheduledAt: string | null;
 };
 
@@ -14,8 +15,11 @@ export type Player = {
   code: string;
   name: string;
   teamId: string | null;
+  partnerName: string | null;
+  partnerTeamId: string | null;
   sortOrder: number;
   team?: Team | null;
+  partnerTeam?: Team | null;
 };
 
 export type Project = { id: string; name: string; createdAt: string; setting: ProjectSetting | null };

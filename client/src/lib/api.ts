@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { translate } from "./translate";
-import type { ProjectDetail, Round, StandingRow } from "./types";
+import type { ProjectDetail, ProjectSummary, Round, StandingRow } from "./types";
 
 const DEFAULT_API_URL = "http://localhost:4000";
 const HTTP_NOT_FOUND = 404;
@@ -37,6 +37,8 @@ export async function getProject(projectId: string) {
     throw error;
   }
 }
+
+export const getProjects = () => request<ProjectSummary[]>("/api/projects");
 
 export const getSchedule = (projectId: string) => request<Round[]>(`/api/projects/${projectId}/schedule`);
 

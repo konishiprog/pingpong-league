@@ -1,8 +1,9 @@
 'use strict';
 
 import { computeStandings } from './standings';
-import { isUuid, notFound } from '../utils';
+import { isUuid, notFound, teamIncludes } from '../utils';
 import { MESSAGES } from '../messages';
+import { PAIR_SEPARATOR } from '../../constants';
 
 export {};
 
@@ -16,7 +17,7 @@ async function getByProject(projectId: string) {
     if (!isUuid(projectId)) notFound(MESSAGES.projectNotFound);
     const players = await db.Player.findAll({
         where: { projectId },
-        include: [{ model: db.Team, as: 'team' }],
+        include: teamIncludes(db),
         order: [['sortOrder', 'ASC']],
     });
     const matches = await db.Match.findAll({
@@ -27,8 +28,10 @@ async function getByProject(projectId: string) {
         players.map(player => ({
             id: player.id,
             code: player.code,
-            name: player.name,
-            teamName: player.team?.name ?? null,
+            name: player.partnerName ? [player.name, player.partnerName].join(PAIR_SEPARATOR) : player.name,
+            teamName:
+                [...new Set([player.team?.name, player.partnerTeam?.name].filter(Boolean))].join(PAIR_SEPARATOR) ||
+                null,
         })),
         matches.map(match => ({
             player1Id: match.player1Id,

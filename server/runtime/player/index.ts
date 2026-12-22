@@ -1,7 +1,8 @@
 'use strict';
 
-import { badRequest, isUuid, notFound, toCode } from '../utils';
+import { badRequest, isUuid, notFound, toCode, teamIncludes } from '../utils';
 import { MESSAGES } from '../messages';
+import { MATCH_TYPE } from '../../constants';
 
 export {};
 const { Op } = require('sequelize');
@@ -18,7 +19,7 @@ async function getByProject(projectId: string) {
     if (!isUuid(projectId)) notFound(MESSAGES.projectNotFound);
     const players = await db.Player.findAll({
         where: { projectId },
-        include: [{ model: db.Team, as: 'team' }],
+        include: teamIncludes(db),
         order: [['sortOrder', 'ASC']],
     });
     return players.map(player => player.get({ plain: true }));
@@ -37,20 +38,35 @@ async function findTeamId(projectId: string, teamName: any, transaction) {
     return team.id;
 }
 
+async function isDoubleProject(projectId: string, transaction) {
+    const setting = await db.ProjectSetting.findByPk(projectId, { transaction });
+    return setting?.matchType === MATCH_TYPE.double;
+}
+
 async function applyPlayerData(player: any, playerData: any, transaction) {
     const name = String(playerData?.name ?? '').trim();
     if (!name) badRequest(MESSAGES.playerNameRequired);
     const teamId = await findTeamId(player.projectId, playerData?.teamName, transaction);
-    await player.update({ name, teamId }, { transaction });
+
+    if (!(await isDoubleProject(player.projectId, transaction))) {
+        await player.update({ name, teamId, partnerName: null, partnerTeamId: null }, { transaction });
+        return;
+    }
+    const partnerName = String(playerData?.partnerName ?? '').trim();
+    if (!partnerName) badRequest(MESSAGES.partnerNameRequired);
+    const partnerTeamId = await findTeamId(player.projectId, playerData?.partnerTeamName, transaction);
+    await player.update({ name, teamId, partnerName, partnerTeamId }, { transaction });
 }
 
 async function deleteUnusedTeams(projectId: string, transaction) {
     const usedTeams = await db.Player.findAll({
-        where: { projectId, teamId: { [Op.ne]: null } },
-        attributes: ['teamId'],
+        where: { projectId },
+        attributes: ['teamId', 'partnerTeamId'],
         transaction,
     });
-    const usedTeamIds = [...new Set(usedTeams.map(player => player.teamId))];
+    const usedTeamIds = [
+        ...new Set(usedTeams.flatMap(player => [player.teamId, player.partnerTeamId]).filter(Boolean)),
+    ];
     await db.Team.destroy({
         where: usedTeamIds.length > 0 ? { projectId, id: { [Op.notIn]: usedTeamIds } } : { projectId },
         transaction,
