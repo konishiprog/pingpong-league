@@ -6,19 +6,20 @@ export function useDropdownMenu() {
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
-    const closeMenu = (event: PointerEvent) => {
+    function closeOnOutsideClick(event: PointerEvent) {
       if (!menuRef.current?.contains(event.target as Node)) {
         menuRef.current?.removeAttribute("open");
       }
-    };
-    document.addEventListener("pointerdown", closeMenu);
-    return () => document.removeEventListener("pointerdown", closeMenu);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
   }, []);
 
-  return {
-    menuRef,
-    closeMenu: () => menuRef.current?.removeAttribute("open"),
-  };
+  function closeMenu() {
+    menuRef.current?.removeAttribute("open");
+  }
+
+  return { menuRef, closeMenu };
 }
 
 export function DropdownMenu({
@@ -56,11 +57,11 @@ export function Dropdown({
   const currentValue = value ?? innerValue;
   const currentLabel = options.find((option) => option.value === currentValue)?.label;
 
-  const selectOption = (optionValue: string) => {
+  function selectOption(optionValue: string) {
     setInnerValue(optionValue);
     onChange?.(optionValue);
     closeMenu();
-  };
+  }
 
   return (
     <>

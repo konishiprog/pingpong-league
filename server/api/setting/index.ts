@@ -14,8 +14,8 @@ module.exports = {
             try {
                 await runtime.setting.save(req.params.projectId, req.body);
                 res.status(200).send();
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 

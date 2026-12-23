@@ -208,6 +208,7 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   white-space: nowrap;
 }
 .dropdown-option {
@@ -236,6 +237,12 @@ button:disabled {
 }
 .dialog h3 {
   margin: 0 0 12px;
+}
+.dialog > input {
+  width: 100%;
+}
+.dialog .button-row {
+  justify-content: flex-end;
 }
 .dialog-list {
   display: flex;
@@ -387,6 +394,9 @@ button:disabled {
 .winner {
   font-weight: 700;
 }
+.player-name {
+  white-space: nowrap;
+}
 .score-form {
   display: flex;
   gap: 4px;
@@ -404,6 +414,10 @@ button:disabled {
 }
 .status-switch {
   display: inline-flex;
+}
+.score-form button,
+.status-switch button {
+  white-space: nowrap;
 }
 .status-switch button {
   border-radius: 0;

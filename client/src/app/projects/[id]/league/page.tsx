@@ -14,7 +14,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
   const standings = await getStandings(projectId);
   const standingById = new Map(standings.map((standing) => [standing.id, standing]));
 
-  const cell = (rowId: string, colId: string) => {
+  function cell(rowId: string, colId: string) {
     const match = matches.find(
       (candidate) =>
         (candidate.player1Id === rowId && candidate.player2Id === colId) ||
@@ -31,7 +31,7 @@ export default async function LeaguePage({ params }: { params: Promise<{ id: str
     return mine > theirs
       ? { text: translate("league.result.win", { mine, theirs }), className: "win" }
       : { text: translate("league.result.lose", { mine, theirs }), className: "lose" };
-  };
+  }
 
   return (
     <main className="container wide">

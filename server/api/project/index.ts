@@ -14,8 +14,8 @@ module.exports = {
             try {
                 const projectList = await runtime.project.getAll();
                 res.status(200).send(projectList);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -23,8 +23,8 @@ module.exports = {
             try {
                 const newProject = await runtime.project.create(req.body);
                 res.status(200).send(newProject);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -32,8 +32,8 @@ module.exports = {
             try {
                 const project = await runtime.project.getById(req.params.projectId);
                 res.status(200).send(project);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -41,8 +41,8 @@ module.exports = {
             try {
                 const updatedProject = await runtime.project.update(req.params.projectId, req.body);
                 res.status(200).send(updatedProject);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -50,8 +50,8 @@ module.exports = {
             try {
                 await runtime.project.deleteProject(req.params.projectId);
                 res.status(200).send();
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 

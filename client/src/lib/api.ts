@@ -38,8 +38,14 @@ export async function getProject(projectId: string) {
   }
 }
 
-export const getProjects = () => request<ProjectSummary[]>("/api/projects");
+export function getProjects() {
+  return request<ProjectSummary[]>("/api/projects");
+}
 
-export const getSchedule = (projectId: string) => request<Round[]>(`/api/projects/${projectId}/schedule`);
+export function getSchedule(projectId: string) {
+  return request<Round[]>(`/api/projects/${projectId}/schedule`);
+}
 
-export const getStandings = (projectId: string) => request<StandingRow[]>(`/api/projects/${projectId}/standings`);
+export function getStandings(projectId: string) {
+  return request<StandingRow[]>(`/api/projects/${projectId}/standings`);
+}

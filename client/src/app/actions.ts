@@ -25,15 +25,18 @@ async function send<T>(path: string, call: () => Promise<T>): Promise<T> {
   }
 }
 
-const text = (formData: FormData, key: string) =>
-  String(formData.get(key) ?? "");
+function text(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "");
+}
 
-const playerBody = (formData: FormData) => ({
-  name: text(formData, "name"),
-  teamName: text(formData, "teamName"),
-  partnerName: text(formData, "partnerName"),
-  partnerTeamName: text(formData, "partnerTeamName"),
-});
+function playerBody(formData: FormData) {
+  return {
+    name: text(formData, "name"),
+    teamName: text(formData, "teamName"),
+    partnerName: text(formData, "partnerName"),
+    partnerTeamName: text(formData, "partnerTeamName"),
+  };
+}
 
 export async function createProject(formData: FormData) {
   const project = await send(HOME_PATH, () =>
@@ -92,17 +95,20 @@ export async function updatePlayer(
   revalidatePath(path);
 }
 
-const selectedIds = (formData: FormData, key: string) =>
-  formData.getAll(key).map(String).filter(Boolean);
+function selectedIds(formData: FormData, key: string) {
+  return formData.getAll(key).map(String).filter(Boolean);
+}
 
-const singleBody = (name: string, teamName: string) => ({
-  name,
-  teamName,
-  partnerName: "",
-  partnerTeamName: "",
-});
+function singleBody(name: string, teamName: string) {
+  return {
+    name,
+    teamName,
+    partnerName: "",
+    partnerTeamName: "",
+  };
+}
 
-const registrations = (projectId: string, formData: FormData) => {
+function registrations(projectId: string, formData: FormData) {
   const body = playerBody(formData);
   return [
     { projectIds: [projectId], body },
@@ -117,7 +123,7 @@ const registrations = (projectId: string, formData: FormData) => {
   ].flatMap(({ projectIds, body }) =>
     projectIds.map((targetId) => ({ targetId, body })),
   );
-};
+}
 
 export async function findDuplicatedProjectNames(
   projectId: string,

@@ -7,13 +7,15 @@ import { ErrorMessage } from "@/components/ProjectNav";
 
 export const dynamic = "force-dynamic";
 
-const escapeRegExp = (value: string) =>
-  value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+function escapeRegExp(value: string) {
+  return value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+}
 
-const notDuplicatedPattern = (names: string[]) =>
-  names.length > 0
+function notDuplicatedPattern(names: string[]) {
+  return names.length > 0
     ? `(?!\\s*(?:${names.map(escapeRegExp).join("|")})\\s*$).*`
     : undefined;
+}
 
 function ProjectNameForm({
   action,

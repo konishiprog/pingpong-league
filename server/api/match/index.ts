@@ -14,8 +14,8 @@ module.exports = {
             try {
                 const updatedMatch = await runtime.match.updateScore(req.params.matchId, req.body);
                 res.status(200).send(updatedMatch);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -23,8 +23,8 @@ module.exports = {
             try {
                 const updatedMatch = await runtime.match.updateStatus(req.params.matchId, req.body);
                 res.status(200).send(updatedMatch);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -32,8 +32,8 @@ module.exports = {
             try {
                 const updatedMatch = await runtime.match.saveForfeit(req.params.matchId);
                 res.status(200).send(updatedMatch);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 

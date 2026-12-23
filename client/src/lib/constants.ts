@@ -21,4 +21,6 @@ export const MATCH_STATUS = {
 export type MatchStatus = (typeof MATCH_STATUS)[keyof typeof MATCH_STATUS];
 export const MATCH_STATUSES = Object.values(MATCH_STATUS);
 
-export const setsToWin = (setCount: number) => Math.ceil(setCount / 2);
+export function setsToWin(setCount: number) {
+  return Math.ceil(setCount / 2);
+}

@@ -58,17 +58,18 @@ export function ProjectSelect({
     .filter((project) => selectedIds.includes(project.id))
     .map((project) => project.name);
 
-  const toggleProject = (projectId: string) =>
+  function toggleProject(projectId: string) {
     setSelectedIds((ids) =>
       ids.includes(projectId)
         ? ids.filter((id) => id !== projectId)
         : [...ids, projectId],
     );
+  }
 
-  const openOthers = () => {
+  function openOthers() {
     closeMenu();
     dialogRef.current?.showModal();
-  };
+  }
 
   return (
     <div className="field">

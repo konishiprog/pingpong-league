@@ -6,9 +6,9 @@ export function ConfirmForm({
   confirmMessage,
   ...formProps
 }: ComponentProps<"form"> & { confirmMessage: string | null }) {
-  const confirmSubmit = (event: FormEvent<HTMLFormElement>) => {
+  function confirmSubmit(event: FormEvent<HTMLFormElement>) {
     if (confirmMessage && !window.confirm(confirmMessage)) event.preventDefault();
-  };
+  }
 
   return <form {...formProps} onSubmit={confirmSubmit} />;
 }

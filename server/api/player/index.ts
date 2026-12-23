@@ -14,8 +14,8 @@ module.exports = {
             try {
                 const playerList = await runtime.player.getByProject(req.params.projectId);
                 res.status(200).send(playerList);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -23,8 +23,8 @@ module.exports = {
             try {
                 const newPlayer = await runtime.player.create(req.params.projectId, req.body);
                 res.status(200).send(newPlayer);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -32,8 +32,8 @@ module.exports = {
             try {
                 await runtime.player.saveAll(req.params.projectId, req.body);
                 res.status(200).send();
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -41,8 +41,8 @@ module.exports = {
             try {
                 const updatedPlayer = await runtime.player.update(req.params.playerId, req.body);
                 res.status(200).send(updatedPlayer);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -50,8 +50,8 @@ module.exports = {
             try {
                 const updatedPlayer = await runtime.player.updateWithdrawn(req.params.playerId, req.body);
                 res.status(200).send(updatedPlayer);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -59,8 +59,8 @@ module.exports = {
             try {
                 await runtime.player.deletePlayer(req.params.playerId);
                 res.status(200).send();
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 

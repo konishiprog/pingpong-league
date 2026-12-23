@@ -79,9 +79,9 @@ async function withTransaction<T>(callback: (transaction) => Promise<T>): Promis
         const result = await callback(transaction);
         await transaction.commit();
         return result;
-    } catch (e) {
+    } catch (error) {
         await transaction.rollback();
-        throw e;
+        throw error;
     }
 }
 

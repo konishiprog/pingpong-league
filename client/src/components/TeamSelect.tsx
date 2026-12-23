@@ -25,26 +25,26 @@ export function TeamSelect({
       ? [...teamNames, team.teamName]
       : teamNames;
 
-  const changeTeam = (teamName: string) => {
+  function changeTeam(teamName: string) {
     if (teamName === NEW_TEAM) {
       setNewTeamName("");
       dialogRef.current?.showModal();
       return;
     }
     team.selectTeam(teamName);
-  };
+  }
 
-  const addTeam = () => {
+  function addTeam() {
     if (newTeamName.trim() === "") return;
     team.selectTeam(newTeamName.trim());
     dialogRef.current?.close();
-  };
+  }
 
-  const addTeamOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+  function addTeamOnEnter(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     event.preventDefault();
     addTeam();
-  };
+  }
 
   return (
     <div className="team-select">
