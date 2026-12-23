@@ -65,8 +65,9 @@ export function validate(playerCount: number, tableCount: number): string | null
     return null;
 }
 
-const waitingCost = (pair: Pair, table: number, lastTable: number[]) =>
-    pair.filter(player => lastTable[player] !== RESTED && lastTable[player] !== table).length;
+function waitingCost(pair: Pair, table: number, lastTable: number[]) {
+    return pair.filter(player => lastTable[player] !== RESTED && lastTable[player] !== table).length;
+}
 
 function assignTables(round: Pair[], availableTables: number[], lastTable: number[]) {
     const tables = availableTables.slice(0, round.length);
@@ -97,12 +98,16 @@ function assignTables(round: Pair[], availableTables: number[], lastTable: numbe
     return { tabled, waiting };
 }
 
-const paceOf = (teamPace: TeamPace, playedVs: number[][], player: number, team: number) =>
-    playedVs[player][team] / teamPace.totals[player][team];
+function paceOf(teamPace: TeamPace, playedVs: number[][], player: number, team: number) {
+    return playedVs[player][team] / teamPace.totals[player][team];
+}
 
-const pairPace = (teamPace: TeamPace, playedVs: number[][], [indexA, indexB]: Pair) =>
-    paceOf(teamPace, playedVs, indexA, teamPace.teamOf[indexB]) +
-    paceOf(teamPace, playedVs, indexB, teamPace.teamOf[indexA]);
+function pairPace(teamPace: TeamPace, playedVs: number[][], [indexA, indexB]: Pair) {
+    return (
+        paceOf(teamPace, playedVs, indexA, teamPace.teamOf[indexB]) +
+        paceOf(teamPace, playedVs, indexB, teamPace.teamOf[indexA])
+    );
+}
 
 function addPlayedVs(teamPace: TeamPace, playedVs: number[][], [indexA, indexB]: Pair) {
     playedVs[indexA][teamPace.teamOf[indexB]]++;
@@ -118,8 +123,9 @@ function paceGap(teamPace: TeamPace, playedVs: number[][]) {
     }, 0);
 }
 
-const compareScores = (scoreA: number[], scoreB: number[]) =>
-    scoreA.reduce((result, value, index) => result || value - scoreB[index], 0);
+function compareScores(scoreA: number[], scoreB: number[]) {
+    return scoreA.reduce((result, value, index) => result || value - scoreB[index], 0);
+}
 
 function pickRound(
     opponents: Set<number>[],
@@ -132,8 +138,12 @@ function pickRound(
     random: () => number
 ) {
     const playerIndexes = [...played.keys()].filter(player => !blocked.has(player));
-    const byPlayed = (indexA: number, indexB: number) => played[indexA] - played[indexB];
-    const playedLastRound = (player: number) => lastTable[player] !== RESTED;
+    function byPlayed(indexA: number, indexB: number) {
+        return played[indexA] - played[indexB];
+    }
+    function playedLastRound(player: number) {
+        return lastTable[player] !== RESTED;
+    }
 
     let best = { tabled: [] as TabledPair[], waiting: 0 };
     let bestScore: number[] | null = null;
@@ -141,7 +151,9 @@ function pickRound(
         const busy = new Set<number>();
         const round: Pair[] = [];
         const roundPlayedVs = playedVs.map(row => [...row]);
-        const pairCost = (pair: Pair) => pairPace(teamPace, roundPlayedVs, pair);
+        function pairCost(pair: Pair) {
+            return pairPace(teamPace, roundPlayedVs, pair);
+        }
         let costSum = 0;
         for (const player of shuffle(playerIndexes, random).sort(byPlayed)) {
             if (round.length >= availableTables.length) break;
@@ -200,7 +212,7 @@ function buildPlan(
         paceImbalance: 0,
     };
 
-    const applyRound = (tabled: TabledPair[]) => {
+    function applyRound(tabled: TabledPair[]) {
         for (const { pair, table } of tabled) {
             const [indexA, indexB] = pair;
             opponents[indexA].delete(indexB);
@@ -212,7 +224,7 @@ function buildPlan(
             addPlayedVs(teamPace, playedVs, pair);
         }
         remainingMatches -= tabled.length;
-    };
+    }
 
     if (currentRound.freeTables.length > 0) {
         plan.currentRound = pickRound(
@@ -251,13 +263,16 @@ function buildPlan(
     return plan;
 }
 
-const comparePlans = (planA: Plan, planB: Plan) =>
-    planB.currentRound.length - planA.currentRound.length ||
-    planA.maxSpread - planB.maxSpread ||
-    planA.rounds.length - planB.rounds.length ||
-    planA.paceImbalance - planB.paceImbalance ||
-    planA.totalWaiting - planB.totalWaiting ||
-    planA.totalSpread - planB.totalSpread;
+function comparePlans(planA: Plan, planB: Plan) {
+    return (
+        planB.currentRound.length - planA.currentRound.length ||
+        planA.maxSpread - planB.maxSpread ||
+        planA.rounds.length - planB.rounds.length ||
+        planA.paceImbalance - planB.paceImbalance ||
+        planA.totalWaiting - planB.totalWaiting ||
+        planA.totalSpread - planB.totalSpread
+    );
+}
 
 export function generateSchedule(
     players: SchedulePlayer[],
@@ -293,8 +308,9 @@ export function generateSchedule(
         blocked: new Set(currentRound.busyPlayerIds.map(playerId => indexById.get(playerId)!)),
     };
 
-    const isSameTeam = ([indexA, indexB]: Pair) =>
-        players[indexA].teamId !== null && players[indexA].teamId === players[indexB].teamId;
+    function isSameTeam([indexA, indexB]: Pair) {
+        return players[indexA].teamId !== null && players[indexA].teamId === players[indexB].teamId;
+    }
     const teamKeys = [...new Set(players.map(player => player.teamId ?? NO_TEAM))];
     const teamOf = players.map(player => teamKeys.indexOf(player.teamId ?? NO_TEAM));
     const totals = players.map(() => teamKeys.map(() => 0));
@@ -315,14 +331,15 @@ export function generateSchedule(
         if (!best || comparePlans(plan, best) < 0) best = plan;
     }
 
-    const toMatches = (round: TabledPair[]) =>
-        [...round]
+    function toMatches(round: TabledPair[]) {
+        return [...round]
             .sort((matchA, matchB) => matchA.table - matchB.table)
             .map(({ pair: [indexA, indexB], table }) => ({
                 tableNo: table + 1,
                 player1Id: players[indexA].id,
                 player2Id: players[indexB].id,
             }));
+    }
 
     return {
         currentRoundMatches: toMatches(best!.currentRound),

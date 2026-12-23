@@ -87,11 +87,13 @@ async function generate(projectId: string) {
         const usedTableNos = new Set(busyMatches.map(match => match.tableNo));
 
         const withdrawnIds = new Set(players.filter(player => player.withdrawn).map(player => player.id));
-        const withForfeit = match => ({
-            ...match,
-            forfeit1: withdrawnIds.has(match.player1Id),
-            forfeit2: withdrawnIds.has(match.player2Id),
-        });
+        function withForfeit(match) {
+            return {
+                ...match,
+                forfeit1: withdrawnIds.has(match.player1Id),
+                forfeit2: withdrawnIds.has(match.player2Id),
+            };
+        }
 
         const result = generateSchedule(
             players.map(player => ({ id: player.id, teamId: player.teamId })),
@@ -152,9 +154,9 @@ async function generate(projectId: string) {
 
         await transaction.commit();
         return { roundCount: keptRounds.length + result.rounds.length, sameTeamMatches: result.sameTeamMatches };
-    } catch (e) {
+    } catch (error) {
         await transaction.rollback();
-        throw e;
+        throw error;
     }
 }
 

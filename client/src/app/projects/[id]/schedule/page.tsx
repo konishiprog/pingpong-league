@@ -8,11 +8,12 @@ import {
   MATCH_STATUS,
   MATCH_STATUSES,
   MIN_SCORE,
+  MIN_TABLE_COUNT,
   setsToWin,
 } from "@/lib/constants";
 import { PROJECT_TAB, projectPath } from "@/lib/routes";
 import { translate } from "@/lib/translate";
-import { playerLabel } from "@/lib/player";
+import { playerLabel, playerLabels } from "@/lib/player";
 import type { Match } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +21,17 @@ export const dynamic = "force-dynamic";
 const SCHEDULE_VIEW = { upcoming: "upcoming", finished: "finished" } as const;
 type ScheduleView = (typeof SCHEDULE_VIEW)[keyof typeof SCHEDULE_VIEW];
 
-const isFinished = (match: Match) => match.status === MATCH_STATUS.finished;
-const isForfeit = (match: Match) => match.forfeit1 || match.forfeit2;
-const forfeitResult = (isForfeitLoss: boolean) =>
-  translate(isForfeitLoss ? "schedule.forfeit.lose" : "schedule.forfeit.win");
+function isFinished(match: Match) {
+  return match.status === MATCH_STATUS.finished;
+}
+
+function isForfeit(match: Match) {
+  return match.forfeit1 || match.forfeit2;
+}
+
+function forfeitResult(isForfeitLoss: boolean) {
+  return translate(isForfeitLoss ? "schedule.forfeit.lose" : "schedule.forfeit.win");
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -40,7 +48,7 @@ export default async function SchedulePage({ params, searchParams }: Props) {
   const project = await getProject(projectId);
   const rounds = await getSchedule(projectId);
 
-  const scoreOptionsOf = (match: Match) => {
+  function scoreOptionsOf(match: Match) {
     const winningSets = setsToWin(
       match.setCount ?? project.setting?.setCount ?? DEFAULT_SET_COUNT,
     );
@@ -48,7 +56,7 @@ export default async function SchedulePage({ params, searchParams }: Props) {
       { length: winningSets - MIN_SCORE + 1 },
       (_, index) => MIN_SCORE + index,
     );
-  };
+  }
   const total = rounds.reduce(
     (count, round) => count + round.matches.length,
     0,
@@ -81,7 +89,7 @@ export default async function SchedulePage({ params, searchParams }: Props) {
   const roundMatches = rounds.flatMap((round) =>
     round.matches.map((match) => ({ match, roundNo: round.roundNo })),
   );
-  const startBlockReason = (match: Match, roundNo: number) => {
+  function startBlockReason(match: Match, roundNo: number) {
     if (match.status === MATCH_STATUS.playing) return null;
     const playerIds = [match.player1Id, match.player2Id];
     const hasUnfinishedPrevious = roundMatches.some(
@@ -93,14 +101,21 @@ export default async function SchedulePage({ params, searchParams }: Props) {
     );
     if (hasUnfinishedPrevious)
       return translate("schedule.status.previous-not-finished");
-    const isTableInUse = roundMatches.some(
-      (other) =>
-        other.match.id !== match.id &&
-        other.match.tableNo === match.tableNo &&
-        other.match.status === MATCH_STATUS.playing,
+    const usedTableNos = new Set(
+      roundMatches
+        .filter(
+          (other) =>
+            other.match.id !== match.id &&
+            other.match.status === MATCH_STATUS.playing,
+        )
+        .map((other) => other.match.tableNo),
     );
-    return isTableInUse ? translate("schedule.status.table-in-use") : null;
-  };
+    const hasFreeTable = Array.from(
+      { length: project.setting?.tableCount ?? MIN_TABLE_COUNT },
+      (_, index) => index + 1,
+    ).some((tableNo) => !usedTableNos.has(tableNo));
+    return hasFreeTable ? null : translate("schedule.status.no-free-table");
+  }
   const visibleRounds = rounds
     .map((round) => ({
       ...round,
@@ -184,7 +199,11 @@ export default async function SchedulePage({ params, searchParams }: Props) {
                       })}
                     </td>
                     <td className={win1 ? "winner right" : "right"}>
-                      {playerLabel(match.player1)}
+                      {playerLabels(match.player1).map((label) => (
+                        <div key={label} className="player-name">
+                          {label}
+                        </div>
+                      ))}
                     </td>
                     <td>
                       {isForfeit(match) ? (
@@ -266,7 +285,11 @@ export default async function SchedulePage({ params, searchParams }: Props) {
                       </form>
                     </td>
                     <td className={win2 ? "winner" : ""}>
-                      {playerLabel(match.player2)}
+                      {playerLabels(match.player2).map((label) => (
+                        <div key={label} className="player-name">
+                          {label}
+                        </div>
+                      ))}
                     </td>
                   </tr>
                 );

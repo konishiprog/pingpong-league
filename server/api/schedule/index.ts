@@ -14,8 +14,8 @@ module.exports = {
             try {
                 const roundList = await runtime.schedule.getByProject(req.params.projectId);
                 res.status(200).send(roundList);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 
@@ -23,8 +23,8 @@ module.exports = {
             try {
                 const result = await runtime.schedule.generate(req.params.projectId);
                 res.status(200).send(result);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 

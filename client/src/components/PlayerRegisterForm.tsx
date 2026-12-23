@@ -81,7 +81,7 @@ export function PlayerRegisterForm({
   const canSave = name.trim() !== "" && (!isDouble || partnerName.trim() !== "");
   const [isSaving, startSaving] = useTransition();
 
-  const register = (event: FormEvent<HTMLFormElement>) => {
+  function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startSaving(async () => {
@@ -105,14 +105,19 @@ export function PlayerRegisterForm({
       setPartnerName("");
       setIsNameStep(false);
     });
-  };
+  }
+
+  function goNameStep() {
+    partnerTeam.selectTeam(team.teamName);
+    setIsNameStep(true);
+  }
 
   const actionButton = isNameStep ? (
     <button type="submit" disabled={!canSave || isSaving}>
       {translate("player-list.button.save")}
     </button>
   ) : (
-    <button type="button" onClick={() => setIsNameStep(true)}>
+    <button type="button" onClick={goNameStep}>
       {translate("player-list.button.next")}
     </button>
   );

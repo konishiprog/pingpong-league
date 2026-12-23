@@ -12,4 +12,6 @@ export const MATCH_STATUSES: string[] = Object.values(MATCH_STATUS);
 
 export const POINTS = { win: 1, loss: 0, forfeitWin: 0.5, forfeitLoss: 0 };
 
-export const setsToWin = (setCount: number) => Math.ceil(setCount / 2);
+export function setsToWin(setCount: number) {
+    return Math.ceil(setCount / 2);
+}

@@ -11,7 +11,7 @@ export const MESSAGES = {
     forfeitSaveRequired: '不戦の結果を保存してから試合終了にしてください',
     notForfeitMatch: 'この試合は不戦ではありません',
     previousMatchNotFinished: '前の試合が終わってから試合中にしてください',
-    tableInUse: 'この台では別の試合が試合中です',
+    noFreeTable: '空いている台がありません',
     settingRequired: '先に試合の設定を保存してください',
     playerNameRequired: '選手の名前を入力してください',
     partnerNameRequired: 'ペアの名前を入力してください',

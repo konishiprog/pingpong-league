@@ -8,6 +8,8 @@ export {};
 
 let db: any;
 
+const SWAPPING_TABLE_NO = 0;
+
 function init(_db: any) {
     db = _db;
 }
@@ -18,7 +20,9 @@ async function findMatch(matchId: string) {
     return match;
 }
 
-const isForfeit = (match: any) => match.forfeit1 || match.forfeit2;
+function isForfeit(match: any) {
+    return match.forfeit1 || match.forfeit2;
+}
 
 async function checkCanStart(match: any) {
     const round = await db.Round.findByPk(match.roundId);
@@ -33,10 +37,28 @@ async function checkCanStart(match: any) {
             (playerIds.includes(other.player1Id) || playerIds.includes(other.player2Id))
     );
     if (hasUnfinishedPrevious) badRequest(MESSAGES.previousMatchNotFinished);
-    const isTableInUse = projectMatches.some(
-        other => other.id !== match.id && other.tableNo === match.tableNo && other.status === MATCH_STATUS.playing
+
+    const usedTableNos = new Set(
+        projectMatches
+            .filter(other => other.id !== match.id && other.status === MATCH_STATUS.playing)
+            .map(other => other.tableNo)
     );
-    if (isTableInUse) badRequest(MESSAGES.tableInUse);
+    if (!usedTableNos.has(match.tableNo)) return { tableNo: match.tableNo, holder: null };
+
+    const setting = await db.ProjectSetting.findByPk(round.projectId);
+    const roundMatches = projectMatches.filter(other => other.roundId === match.roundId && other.id !== match.id);
+    function holderOf(tableNo: number) {
+        return roundMatches.find(other => other.tableNo === tableNo);
+    }
+    const freeTableNos = Array.from({ length: setting.tableCount }, (_, index) => index + 1).filter(
+        tableNo => !usedTableNos.has(tableNo)
+    );
+    const tableNo =
+        freeTableNos.find(tableNo => !holderOf(tableNo)) ??
+        freeTableNos.find(tableNo => holderOf(tableNo).status === MATCH_STATUS.before) ??
+        freeTableNos[0];
+    if (tableNo === undefined) badRequest(MESSAGES.noFreeTable);
+    return { tableNo, holder: holderOf(tableNo) ?? null };
 }
 
 async function updateStatus(matchId: string, statusData: any) {
@@ -47,8 +69,22 @@ async function updateStatus(matchId: string, statusData: any) {
         if (isForfeit(match)) badRequest(MESSAGES.forfeitSaveRequired);
         if (match.score1 === null || match.score2 === null) badRequest(MESSAGES.scoreRequiredToFinish);
     }
-    if (status === MATCH_STATUS.playing && match.status !== MATCH_STATUS.playing) await checkCanStart(match);
-    await match.update({ status });
+    const { tableNo, holder } =
+        status === MATCH_STATUS.playing && match.status !== MATCH_STATUS.playing
+            ? await checkCanStart(match)
+            : { tableNo: match.tableNo, holder: null };
+
+    const transaction = await db.sequelize.transaction();
+    try {
+        const previousTableNo = match.tableNo;
+        await holder?.update({ tableNo: SWAPPING_TABLE_NO }, { transaction });
+        await match.update({ status, tableNo }, { transaction });
+        await holder?.update({ tableNo: previousTableNo }, { transaction });
+        await transaction.commit();
+    } catch (error) {
+        await transaction.rollback();
+        throw error;
+    }
     return match.get({ plain: true });
 }
 
@@ -78,8 +114,9 @@ async function updateScore(matchId: string, scoreData: any) {
 
     const score1 = Number(raw1);
     const score2 = Number(raw2);
-    const isValid = (raw: string, score: number) =>
-        raw !== '' && Number.isInteger(score) && score >= MIN_SCORE && score <= winningSets;
+    function isValid(raw: string, score: number) {
+        return raw !== '' && Number.isInteger(score) && score >= MIN_SCORE && score <= winningSets;
+    }
     if (
         !isValid(raw1, score1) ||
         !isValid(raw2, score2) ||

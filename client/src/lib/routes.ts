@@ -9,7 +9,9 @@ export const PROJECT_TAB = {
 
 export type ProjectTab = (typeof PROJECT_TAB)[keyof typeof PROJECT_TAB];
 
-export const projectPath = (
+export function projectPath(
   projectId: string,
   tab: ProjectTab = PROJECT_TAB.setting,
-) => `/projects/${projectId}${tab}`;
+) {
+  return `/projects/${projectId}${tab}`;
+}

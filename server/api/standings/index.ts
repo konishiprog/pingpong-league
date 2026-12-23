@@ -14,8 +14,8 @@ module.exports = {
             try {
                 const standingList = await runtime.standings.getByProject(req.params.projectId);
                 res.status(200).send(standingList);
-            } catch (e) {
-                sendError(res, e, runtime.logger);
+            } catch (error) {
+                sendError(res, error, runtime.logger);
             }
         });
 

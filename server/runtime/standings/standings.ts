@@ -25,8 +25,9 @@ export type StandingRow = StandingPlayer & {
     diff: number;
 };
 
-const pairKey = (playerIdA: string, playerIdB: string) =>
-    playerIdA < playerIdB ? `${playerIdA}-${playerIdB}` : `${playerIdB}-${playerIdA}`;
+function pairKey(playerIdA: string, playerIdB: string) {
+    return playerIdA < playerIdB ? `${playerIdA}-${playerIdB}` : `${playerIdB}-${playerIdA}`;
+}
 
 export function computeStandings(players: StandingPlayer[], matches: StandingMatch[]): StandingRow[] {
     const rows = new Map<string, StandingRow>(

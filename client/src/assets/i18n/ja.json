@@ -76,7 +76,7 @@
   "schedule.forfeit.lose": "不戦敗",
   "schedule.forfeit.result": "{{result1}}-{{result2}}",
   "schedule.status.previous-not-finished": "前の試合が終わってから試合中にしてください",
-  "schedule.status.table-in-use": "この台では別の試合が試合中です",
+  "schedule.status.no-free-table": "空いている台がありません",
   "schedule.rest": "休憩組：{{names}}",
   "schedule.rest.separator": "、",
 
