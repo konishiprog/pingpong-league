@@ -38,6 +38,9 @@ async function getByProject(projectId: string) {
             player2Id: match.player2Id,
             score1: match.score1,
             score2: match.score2,
+            forfeit1: match.forfeit1,
+            forfeit2: match.forfeit2,
+            status: match.status,
         }))
     );
 }

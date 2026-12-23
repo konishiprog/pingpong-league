@@ -10,6 +10,6 @@ export const MIN_SCORE = 0;
 export const MATCH_STATUS = { before: 'before', playing: 'playing', finished: 'finished' } as const;
 export const MATCH_STATUSES: string[] = Object.values(MATCH_STATUS);
 
-export const POINTS = { win: 1, loss: 0 };
+export const POINTS = { win: 1, loss: 0, forfeitWin: 0.5, forfeitLoss: 0 };
 
 export const setsToWin = (setCount: number) => Math.ceil(setCount / 2);

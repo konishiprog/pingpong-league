@@ -46,6 +46,15 @@ module.exports = {
             }
         });
 
+        router.put('/api/players/:playerId/withdrawn', async function (req: Request, res: Response) {
+            try {
+                const updatedPlayer = await runtime.player.updateWithdrawn(req.params.playerId, req.body);
+                res.status(200).send(updatedPlayer);
+            } catch (e) {
+                sendError(res, e, runtime.logger);
+            }
+        });
+
         router.delete('/api/players/:playerId', async function (req: Request, res: Response) {
             try {
                 await runtime.player.deletePlayer(req.params.playerId);

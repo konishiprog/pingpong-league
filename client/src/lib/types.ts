@@ -18,6 +18,7 @@ export type Player = {
   partnerName: string | null;
   partnerTeamId: string | null;
   sortOrder: number;
+  withdrawn: boolean;
   team?: Team | null;
   partnerTeam?: Team | null;
 };
@@ -36,6 +37,8 @@ export type Match = {
   score1: number | null;
   score2: number | null;
   setCount: number | null;
+  forfeit1: boolean;
+  forfeit2: boolean;
   status: MatchStatus;
   player1: Player;
   player2: Player;
@@ -55,6 +58,8 @@ export type StandingRow = {
   scheduled: number;
   wins: number;
   losses: number;
+  forfeitWins: number;
+  forfeitLosses: number;
   points: number;
   gamesFor: number;
   gamesAgainst: number;

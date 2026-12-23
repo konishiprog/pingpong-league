@@ -110,6 +110,12 @@ async function update(playerId: string, playerData: any) {
     });
 }
 
+async function updateWithdrawn(playerId: string, withdrawnData: any) {
+    const player = await findPlayer(playerId);
+    await player.update({ withdrawn: Boolean(withdrawnData?.withdrawn) });
+    return player.get({ plain: true });
+}
+
 async function saveAll(projectId: string, playersData: any[]) {
     if (!isUuid(projectId)) notFound(MESSAGES.projectNotFound);
     const players = await db.Player.findAll({ where: { projectId } });
@@ -151,6 +157,7 @@ module.exports = {
     getByProject,
     create,
     update,
+    updateWithdrawn,
     saveAll,
     deletePlayer,
 };

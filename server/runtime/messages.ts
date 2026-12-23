@@ -8,6 +8,8 @@ export const MESSAGES = {
     matchNotFound: '試合が見つかりません',
     invalidMatchStatus: '試合の状態が正しくありません',
     scoreRequiredToFinish: 'スコアを入力してから試合終了にしてください',
+    forfeitSaveRequired: '不戦の結果を保存してから試合終了にしてください',
+    notForfeitMatch: 'この試合は不戦ではありません',
     previousMatchNotFinished: '前の試合が終わってから試合中にしてください',
     tableInUse: 'この台では別の試合が試合中です',
     settingRequired: '先に試合の設定を保存してください',
