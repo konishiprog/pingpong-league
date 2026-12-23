@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { deletePlayer, updatePlayer } from "@/app/actions";
+import { deletePlayer, updatePlayer, updateWithdrawn } from "@/app/actions";
 import { TeamSelect, useTeamSelect } from "@/components/TeamSelect";
 import { translate } from "@/lib/translate";
 import type { Player } from "@/lib/types";
@@ -103,6 +103,13 @@ export function PlayerRow({
         >
           <button type="submit" className="small" disabled={!canSave}>
             {translate("player-list.button.save")}
+          </button>
+          <button
+            type="submit"
+            formAction={updateWithdrawn.bind(null, projectId, player.id, !player.withdrawn)}
+            className={player.withdrawn ? "danger small active" : "danger small"}
+          >
+            {translate(player.withdrawn ? "player-list.button.withdrawn" : "player-list.button.withdraw")}
           </button>
           <button
             type="submit"

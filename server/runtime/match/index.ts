@@ -18,6 +18,8 @@ async function findMatch(matchId: string) {
     return match;
 }
 
+const isForfeit = (match: any) => match.forfeit1 || match.forfeit2;
+
 async function checkCanStart(match: any) {
     const round = await db.Round.findByPk(match.roundId);
     const projectMatches = await db.Match.findAll({
@@ -41,15 +43,25 @@ async function updateStatus(matchId: string, statusData: any) {
     const match = await findMatch(matchId);
     const status = String(statusData?.status ?? '');
     if (!MATCH_STATUSES.includes(status)) badRequest(MESSAGES.invalidMatchStatus);
-    if (status === MATCH_STATUS.finished && (match.score1 === null || match.score2 === null))
-        badRequest(MESSAGES.scoreRequiredToFinish);
+    if (status === MATCH_STATUS.finished && match.status !== MATCH_STATUS.finished) {
+        if (isForfeit(match)) badRequest(MESSAGES.forfeitSaveRequired);
+        if (match.score1 === null || match.score2 === null) badRequest(MESSAGES.scoreRequiredToFinish);
+    }
     if (status === MATCH_STATUS.playing && match.status !== MATCH_STATUS.playing) await checkCanStart(match);
     await match.update({ status });
     return match.get({ plain: true });
 }
 
+async function saveForfeit(matchId: string) {
+    const match = await findMatch(matchId);
+    if (!isForfeit(match)) badRequest(MESSAGES.notForfeitMatch);
+    await match.update({ score1: null, score2: null, setCount: null, status: MATCH_STATUS.finished });
+    return match.get({ plain: true });
+}
+
 async function updateScore(matchId: string, scoreData: any) {
     const match = await findMatch(matchId);
+    if (isForfeit(match)) badRequest(MESSAGES.forfeitSaveRequired);
 
     const round = await db.Round.findByPk(match.roundId);
     const setting = await db.ProjectSetting.findByPk(round.projectId);
@@ -87,4 +99,5 @@ module.exports = {
     init,
     updateScore,
     updateStatus,
+    saveForfeit,
 };

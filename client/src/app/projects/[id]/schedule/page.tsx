@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getProject, getSchedule } from "@/lib/api";
-import { saveScore, updateMatchStatus } from "@/app/actions";
+import { saveForfeit, saveScore, updateMatchStatus } from "@/app/actions";
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { ErrorMessage, ProjectNav } from "@/components/ProjectNav";
 import {
@@ -21,6 +21,9 @@ const SCHEDULE_VIEW = { upcoming: "upcoming", finished: "finished" } as const;
 type ScheduleView = (typeof SCHEDULE_VIEW)[keyof typeof SCHEDULE_VIEW];
 
 const isFinished = (match: Match) => match.status === MATCH_STATUS.finished;
+const isForfeit = (match: Match) => match.forfeit1 || match.forfeit2;
+const forfeitResult = (isForfeitLoss: boolean) =>
+  translate(isForfeitLoss ? "schedule.forfeit.lose" : "schedule.forfeit.win");
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -52,7 +55,11 @@ export default async function SchedulePage({ params, searchParams }: Props) {
   );
   const done = rounds.reduce(
     (count, round) =>
-      count + round.matches.filter((match) => match.score1 !== null).length,
+      count +
+      round.matches.filter(
+        (match) =>
+          match.score1 !== null || (isForfeit(match) && isFinished(match)),
+      ).length,
     0,
   );
   const finishedCount = rounds.reduce(
@@ -145,23 +152,29 @@ export default async function SchedulePage({ params, searchParams }: Props) {
           <table className="table">
             <tbody>
               {round.matches.map((match) => {
-                const win1 =
-                  match.score1 !== null &&
-                  match.score2 !== null &&
-                  match.score1 > match.score2;
-                const win2 =
-                  match.score1 !== null &&
-                  match.score2 !== null &&
-                  match.score2 > match.score1;
+                const win1 = isForfeit(match)
+                  ? !match.forfeit1
+                  : match.score1 !== null &&
+                    match.score2 !== null &&
+                    match.score1 > match.score2;
+                const win2 = isForfeit(match)
+                  ? !match.forfeit2
+                  : match.score1 !== null &&
+                    match.score2 !== null &&
+                    match.score2 > match.score1;
                 const hasScore = match.score1 !== null && match.score2 !== null;
+                const finishBlockReason = isForfeit(match)
+                  ? translate("schedule.status.forfeit-save-required")
+                  : translate("schedule.status.score-required");
                 const disabledReasons: Record<string, string | null> = {
                   [MATCH_STATUS.playing]: startBlockReason(
                     match,
                     round.roundNo,
                   ),
-                  [MATCH_STATUS.finished]: hasScore
-                    ? null
-                    : translate("schedule.status.score-required"),
+                  [MATCH_STATUS.finished]:
+                    isFinished(match) || (hasScore && !isForfeit(match))
+                      ? null
+                      : finishBlockReason,
                 };
                 return (
                   <tr key={match.id}>
@@ -174,37 +187,58 @@ export default async function SchedulePage({ params, searchParams }: Props) {
                       {playerLabel(match.player1)}
                     </td>
                     <td>
-                      <ConfirmForm
-                        key={`${match.score1}-${match.score2}`}
-                        action={saveScore.bind(null, projectId, match.id)}
-                        className="score-form"
-                        confirmMessage={
-                          match.status === MATCH_STATUS.before
-                            ? translate("schedule.score.confirm-before-match")
-                            : null
-                        }
-                      >
-                        <select name="score1" defaultValue={match.score1 ?? ""}>
-                          <option value="" />
-                          {scoreOptionsOf(match).map((score) => (
-                            <option key={score} value={score}>
-                              {score}
-                            </option>
-                          ))}
-                        </select>
-                        <span>-</span>
-                        <select name="score2" defaultValue={match.score2 ?? ""}>
-                          <option value="" />
-                          {scoreOptionsOf(match).map((score) => (
-                            <option key={score} value={score}>
-                              {score}
-                            </option>
-                          ))}
-                        </select>
-                        <button type="submit" className="small">
-                          {translate("general.button.save")}
-                        </button>
-                      </ConfirmForm>
+                      {isForfeit(match) ? (
+                        <form
+                          action={saveForfeit.bind(null, projectId, match.id)}
+                          className="score-form"
+                        >
+                          <span className="forfeit">
+                            {translate("schedule.forfeit.result", {
+                              result1: forfeitResult(match.forfeit1),
+                              result2: forfeitResult(match.forfeit2),
+                            })}
+                          </span>
+                          <button
+                            type="submit"
+                            className="small"
+                            disabled={isFinished(match)}
+                          >
+                            {translate("general.button.save")}
+                          </button>
+                        </form>
+                      ) : (
+                        <ConfirmForm
+                          key={`${match.score1}-${match.score2}`}
+                          action={saveScore.bind(null, projectId, match.id)}
+                          className="score-form"
+                          confirmMessage={
+                            match.status === MATCH_STATUS.before
+                              ? translate("schedule.score.confirm-before-match")
+                              : null
+                          }
+                        >
+                          <select name="score1" defaultValue={match.score1 ?? ""}>
+                            <option value="" />
+                            {scoreOptionsOf(match).map((score) => (
+                              <option key={score} value={score}>
+                                {score}
+                              </option>
+                            ))}
+                          </select>
+                          <span>-</span>
+                          <select name="score2" defaultValue={match.score2 ?? ""}>
+                            <option value="" />
+                            {scoreOptionsOf(match).map((score) => (
+                              <option key={score} value={score}>
+                                {score}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="submit" className="small">
+                            {translate("general.button.save")}
+                          </button>
+                        </ConfirmForm>
+                      )}
                     </td>
                     <td>
                       <form className="status-switch">

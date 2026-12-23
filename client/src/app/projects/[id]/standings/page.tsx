@@ -24,6 +24,8 @@ export default async function StandingsPage({ params }: { params: Promise<{ id: 
             <th>{translate("result.header.played")}</th>
             <th>{translate("result.header.wins")}</th>
             <th>{translate("result.header.losses")}</th>
+            <th>{translate("result.header.forfeit-wins")}</th>
+            <th>{translate("result.header.forfeit-losses")}</th>
             <th>{translate("result.header.games-for")}</th>
             <th>{translate("result.header.games-against")}</th>
             <th>{translate("result.header.diff")}</th>
@@ -40,6 +42,8 @@ export default async function StandingsPage({ params }: { params: Promise<{ id: 
               <td>{row.played}</td>
               <td>{row.wins}</td>
               <td>{row.losses}</td>
+              <td>{row.forfeitWins}</td>
+              <td>{row.forfeitLosses}</td>
               <td>{row.gamesFor}</td>
               <td>{row.gamesAgainst}</td>
               <td>{row.diff > 0 ? `+${row.diff}` : row.diff}</td>

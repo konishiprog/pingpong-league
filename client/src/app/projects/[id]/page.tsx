@@ -107,7 +107,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             <tbody>
               {project.players.map((player) => (
                 <PlayerRow
-                  key={`${player.id}-${player.name}-${player.team?.name ?? ""}-${player.partnerName ?? ""}-${player.partnerTeam?.name ?? ""}`}
+                  key={`${player.id}-${player.withdrawn}-${player.name}-${player.team?.name ?? ""}-${player.partnerName ?? ""}-${player.partnerTeam?.name ?? ""}`}
                   projectId={projectId}
                   player={player}
                   teamNames={teamNames}
@@ -116,6 +116,9 @@ export default async function ProjectPage({ params, searchParams }: Props) {
               ))}
             </tbody>
           </table>
+        )}
+        {project.players.some((player) => player.withdrawn) && (
+          <p className="muted">{translate("player-list.withdraw.message")}</p>
         )}
       </section>
 

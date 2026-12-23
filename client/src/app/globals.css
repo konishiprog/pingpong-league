@@ -92,6 +92,10 @@ button.danger:hover {
   background: #c62828;
   color: #fff;
 }
+button.danger.active {
+  background: #c62828;
+  color: #fff;
+}
 button.primary:hover {
   background: #094a8c;
 }
@@ -388,6 +392,11 @@ button:disabled {
   gap: 4px;
   align-items: center;
   justify-content: center;
+}
+.forfeit {
+  color: #c62828;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .score-form select {
   width: 52px;

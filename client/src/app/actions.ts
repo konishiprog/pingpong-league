@@ -158,6 +158,21 @@ export async function addPlayer(projectId: string, formData: FormData) {
   revalidatePath(path);
 }
 
+export async function updateWithdrawn(
+  projectId: string,
+  playerId: string,
+  withdrawn: boolean,
+) {
+  const path = projectPath(projectId);
+  await send(path, () =>
+    request(`/api/players/${playerId}/withdrawn`, {
+      method: "PUT",
+      body: { withdrawn },
+    }),
+  );
+  revalidatePath(path);
+}
+
 export async function deletePlayer(projectId: string, playerId: string) {
   const path = projectPath(projectId);
   await send(path, () =>
@@ -187,6 +202,14 @@ export async function saveScore(
         score2: text(formData, "score2"),
       },
     }),
+  );
+  revalidatePath(path);
+}
+
+export async function saveForfeit(projectId: string, matchId: string) {
+  const path = projectPath(projectId, PROJECT_TAB.schedule);
+  await send(path, () =>
+    request(`/api/matches/${matchId}/forfeit`, { method: "PUT" }),
   );
   revalidatePath(path);
 }

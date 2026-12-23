@@ -1,4 +1,4 @@
-import { POINTS } from '../../constants';
+import { MATCH_STATUS, POINTS } from '../../constants';
 
 export type StandingPlayer = { id: string; code: string; name: string; teamName: string | null };
 export type StandingMatch = {
@@ -6,6 +6,9 @@ export type StandingMatch = {
     player2Id: string;
     score1: number | null;
     score2: number | null;
+    forfeit1: boolean;
+    forfeit2: boolean;
+    status: string;
 };
 
 export type StandingRow = StandingPlayer & {
@@ -14,6 +17,8 @@ export type StandingRow = StandingPlayer & {
     scheduled: number;
     wins: number;
     losses: number;
+    forfeitWins: number;
+    forfeitLosses: number;
     points: number;
     gamesFor: number;
     gamesAgainst: number;
@@ -34,6 +39,8 @@ export function computeStandings(players: StandingPlayer[], matches: StandingMat
                 scheduled: 0,
                 wins: 0,
                 losses: 0,
+                forfeitWins: 0,
+                forfeitLosses: 0,
                 points: 0,
                 gamesFor: 0,
                 gamesAgainst: 0,
@@ -49,6 +56,25 @@ export function computeStandings(players: StandingPlayer[], matches: StandingMat
         if (!row1 || !row2) continue;
         row1.scheduled++;
         row2.scheduled++;
+        if (match.forfeit1 || match.forfeit2) {
+            if (match.status !== MATCH_STATUS.finished) continue;
+            row1.played++;
+            row2.played++;
+            for (const [row, isForfeit] of [
+                [row1, match.forfeit1],
+                [row2, match.forfeit2],
+            ] as const) {
+                if (isForfeit) {
+                    row.forfeitLosses++;
+                    row.points += POINTS.forfeitLoss;
+                } else {
+                    row.forfeitWins++;
+                    row.points += POINTS.forfeitWin;
+                    headToHead.set(pairKey(row1.id, row2.id), row.id);
+                }
+            }
+            continue;
+        }
         if (match.score1 === null || match.score2 === null) continue;
 
         row1.played++;

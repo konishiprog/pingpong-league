@@ -86,6 +86,13 @@ async function generate(projectId: string) {
         const busyMatches = [...lastRoundMatches, ...playingMatches];
         const usedTableNos = new Set(busyMatches.map(match => match.tableNo));
 
+        const withdrawnIds = new Set(players.filter(player => player.withdrawn).map(player => player.id));
+        const withForfeit = match => ({
+            ...match,
+            forfeit1: withdrawnIds.has(match.player1Id),
+            forfeit2: withdrawnIds.has(match.player2Id),
+        });
+
         const result = generateSchedule(
             players.map(player => ({ id: player.id, teamId: player.teamId })),
             setting.tableCount,
@@ -108,7 +115,7 @@ async function generate(projectId: string) {
 
         if (lastRound) {
             await db.Match.bulkCreate(
-                result.currentRoundMatches.map(match => ({ ...match, roundId: lastRound.round.id })),
+                result.currentRoundMatches.map(match => ({ ...withForfeit(match), roundId: lastRound.round.id })),
                 { transaction }
             );
             lastRound.keptMatches = [...lastRound.keptMatches, ...result.currentRoundMatches];
@@ -133,7 +140,7 @@ async function generate(projectId: string) {
         for (const [index, scheduledRound] of result.rounds.entries()) {
             const round = await db.Round.create({ projectId, roundNo: keptRounds.length + index + 1 }, { transaction });
             await db.Match.bulkCreate(
-                scheduledRound.matches.map(match => ({ ...match, roundId: round.id })),
+                scheduledRound.matches.map(match => ({ ...withForfeit(match), roundId: round.id })),
                 { transaction }
             );
             await db.Rest.bulkCreate(
