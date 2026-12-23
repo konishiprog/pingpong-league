@@ -12,7 +12,8 @@
         "noImplicitAny": false,
         "strictNullChecks": false,
         "resolveJsonModule": true,
-        "skipLibCheck": true
+        "skipLibCheck": true,
+        "types": ["node", "jest"]
     },
     "exclude": ["./dist/**/*", "node_modules"],
     "include": ["**/*.ts"]
