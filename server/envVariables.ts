@@ -2,6 +2,7 @@ export enum RuntimeEnvironments {
     development = 'development',
     local = 'local',
     production = 'production',
+    test = 'test',
 }
 
 export function getNodeEnv(): RuntimeEnvironments {

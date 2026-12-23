@@ -34,4 +34,11 @@ export const config = {
         pool,
         logging: false,
     },
+    test: {
+        url: dbParameters.dbUrl,
+        dialect: 'postgres',
+        dialectOptions,
+        pool,
+        logging: false,
+    },
 };
