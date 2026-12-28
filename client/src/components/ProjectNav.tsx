@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrintDialog } from "@/components/PrintDialog";
 import { HOME_PATH, PROJECT_TAB, projectPath, type ProjectTab } from "@/lib/routes";
 import { translate, type TranslationKey } from "@/lib/translate";
 
@@ -13,7 +14,10 @@ export function ProjectNav({ projectId, name, current }: { projectId: string; na
   return (
     <header className="project-header">
       <Link href={HOME_PATH} className="back">{translate("project-nav.back")}</Link>
-      <h1>{name}</h1>
+      <div className="project-title">
+        <h1>{name}</h1>
+        {current !== PROJECT_TAB.setting && <PrintDialog projectId={projectId} />}
+      </div>
       <nav className="tabs">
         {tabs.map(({ tab, label }) => (
           <Link key={tab} href={projectPath(projectId, tab)} className={current === tab ? "tab active" : "tab"}>

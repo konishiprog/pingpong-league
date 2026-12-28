@@ -327,6 +327,11 @@ button:disabled {
 .project-header h1 {
   margin: 4px 0 12px;
 }
+.project-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 .back {
   font-size: 0.9em;
 }

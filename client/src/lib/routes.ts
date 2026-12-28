@@ -15,3 +15,8 @@ export function projectPath(
 ) {
   return `/projects/${projectId}${tab}`;
 }
+
+export function printPath(projectId: string, sections: string[]) {
+  const query = new URLSearchParams(sections.map((section) => ["section", section]));
+  return `${projectPath(projectId)}/print?${query}`;
+}
