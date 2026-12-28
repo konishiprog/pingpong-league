@@ -48,6 +48,8 @@ export type Rest = { id: string; playerId: string; player: Player };
 
 export type Round = { id: string; roundNo: number; matches: Match[]; rests: Rest[] };
 
+export type PrintData = { project: ProjectDetail; rounds: Round[]; standings: StandingRow[] };
+
 export type StandingRow = {
   id: string;
   code: string;

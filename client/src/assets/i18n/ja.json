@@ -100,5 +100,16 @@
   "league.result.lose": "● {{mine}}-{{theirs}}",
   "league.result.forfeit-win": "○ 不戦勝",
   "league.result.forfeit-lose": "● 不戦敗",
-  "league.legend": "○ 勝ち　● 負け　空欄 未対戦"
+  "league.legend": "○ 勝ち　● 負け　空欄 未対戦",
+
+  "print.title": "結果を印刷",
+  "print.section.standings": "順位表",
+  "print.section.league": "リーグ表",
+  "print.section.schedule": "対戦結果",
+  "print.schedule.empty": "終了した試合はまだありません",
+  "print.button.open": "印刷",
+  "print.button.print": "印刷する",
+  "print.button.cancel": "キャンセル",
+  "print.error.no-section": "印刷する表を選んでください",
+  "print.error.popup-blocked": "印刷画面を開けませんでした。ポップアップを許可してください"
 }
