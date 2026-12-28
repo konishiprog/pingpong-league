@@ -2,7 +2,7 @@ export {};
 const request = require('supertest');
 import { addPlayers, clearDb, createProject, getDb, getMatches, saveSetting, startApi, stopApi } from '../testUtils';
 import { MESSAGES } from '../../runtime/messages';
-import { MATCH_STATUS } from '../../constants';
+import { FORFEIT_RESULT, MATCH_STATUS } from '../../constants';
 
 describe('Match API Tests', () => {
     let app: any;
@@ -52,6 +52,10 @@ describe('Match API Tests', () => {
 
     function putStatus(matchId: string, status: string) {
         return request(app).put(`/api/matches/${matchId}/status`).send({ status });
+    }
+
+    function putScore(matchId: string, score1: any, score2: any) {
+        return request(app).put(`/api/matches/${matchId}/score`).send({ score1, score2 });
     }
 
     async function tableNoOf(matchId: string) {
@@ -118,22 +122,64 @@ describe('Match API Tests', () => {
             expect(match.forfeit1 || match.forfeit2).toBe(true);
         });
 
-        it('PUT: Finishes a forfeit match', async () => {
-            const match = await createForfeitMatch();
+        it.each([
+            [FORFEIT_RESULT.win, FORFEIT_RESULT.lose, false, true],
+            [FORFEIT_RESULT.lose, FORFEIT_RESULT.win, true, false],
+            [FORFEIT_RESULT.lose, FORFEIT_RESULT.lose, true, true],
+        ])('PUT: Saves %p-%p and finishes the match', async (score1, score2, forfeit1, forfeit2) => {
+            const match = await createSingleMatch();
 
-            const response = await request(app).put(`/api/matches/${match.id}/forfeit`);
+            const response = await putScore(match.id, score1, score2);
 
             expect(response.statusCode).toBe(200);
-            expect(response.body.status).toBe(MATCH_STATUS.finished);
+            expect(response.body).toMatchObject({
+                score1: null,
+                score2: null,
+                forfeit1,
+                forfeit2,
+                status: MATCH_STATUS.finished,
+            });
         });
 
-        it('PUT: Returns 400 when saving a score for a forfeit match', async () => {
-            const match = await createForfeitMatch();
+        it.each([
+            [FORFEIT_RESULT.win, FORFEIT_RESULT.win],
+            [FORFEIT_RESULT.win, ''],
+            ['', FORFEIT_RESULT.lose],
+            [2, FORFEIT_RESULT.lose],
+        ])('PUT: Returns 400 for %p-%p', async (score1, score2) => {
+            const match = await createSingleMatch();
 
-            const response = await request(app).put(`/api/matches/${match.id}/score`).send({ score1: 2, score2: 0 });
+            const response = await putScore(match.id, score1, score2);
 
             expect(response.statusCode).toBe(400);
-            expect(response.body.message).toBe(MESSAGES.forfeitSaveRequired);
+            expect(response.body.message).toBe(MESSAGES.invalidForfeit);
+        });
+
+        it('PUT: Replaces a score with a forfeit', async () => {
+            const match = await createSingleMatch();
+            await putScore(match.id, 2, 0);
+
+            const response = await putScore(match.id, FORFEIT_RESULT.lose, FORFEIT_RESULT.win);
+
+            expect(response.body).toMatchObject({ score1: null, score2: null, setCount: null, forfeit1: true });
+        });
+
+        it('PUT: Replaces a forfeit with a score', async () => {
+            const match = await createForfeitMatch();
+
+            const response = await putScore(match.id, 2, 0);
+
+            expect(response.statusCode).toBe(200);
+            expect(response.body).toMatchObject({ score1: 2, score2: 0, forfeit1: false, forfeit2: false });
+        });
+
+        it('PUT: Clears a forfeit and puts the match back before playing', async () => {
+            const match = await createSingleMatch();
+            await putScore(match.id, FORFEIT_RESULT.win, FORFEIT_RESULT.lose);
+
+            const response = await putScore(match.id, '', '');
+
+            expect(response.body).toMatchObject({ forfeit1: false, forfeit2: false, status: MATCH_STATUS.before });
         });
 
         it('PUT: Returns 400 when finishing a forfeit match by status', async () => {
@@ -143,15 +189,6 @@ describe('Match API Tests', () => {
 
             expect(response.statusCode).toBe(400);
             expect(response.body.message).toBe(MESSAGES.forfeitSaveRequired);
-        });
-
-        it('PUT: Returns 400 when the match is not a forfeit', async () => {
-            const match = await createSingleMatch();
-
-            const response = await request(app).put(`/api/matches/${match.id}/forfeit`);
-
-            expect(response.statusCode).toBe(400);
-            expect(response.body.message).toBe(MESSAGES.notForfeitMatch);
         });
     });
 

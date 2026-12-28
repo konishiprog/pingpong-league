@@ -2,7 +2,7 @@
 
 import { badRequest, isUuid, notFound } from '../utils';
 import { MESSAGES } from '../messages';
-import { MATCH_STATUS, MATCH_STATUSES, MIN_SCORE, setsToWin } from '../../constants';
+import { FORFEIT_RESULT, FORFEIT_RESULTS, MATCH_STATUS, MATCH_STATUSES, MIN_SCORE, setsToWin } from '../../constants';
 
 export {};
 
@@ -88,16 +88,8 @@ async function updateStatus(matchId: string, statusData: any) {
     return match.get({ plain: true });
 }
 
-async function saveForfeit(matchId: string) {
-    const match = await findMatch(matchId);
-    if (!isForfeit(match)) badRequest(MESSAGES.notForfeitMatch);
-    await match.update({ score1: null, score2: null, setCount: null, status: MATCH_STATUS.finished });
-    return match.get({ plain: true });
-}
-
 async function updateScore(matchId: string, scoreData: any) {
     const match = await findMatch(matchId);
-    if (isForfeit(match)) badRequest(MESSAGES.forfeitSaveRequired);
 
     const round = await db.Round.findByPk(match.roundId);
     const setting = await db.ProjectSetting.findByPk(round.projectId);
@@ -108,7 +100,30 @@ async function updateScore(matchId: string, scoreData: any) {
     const raw2 = String(scoreData?.score2 ?? '').trim();
 
     if (raw1 === '' && raw2 === '') {
-        await match.update({ score1: null, score2: null, setCount: null, status: MATCH_STATUS.before });
+        await match.update({
+            score1: null,
+            score2: null,
+            setCount: null,
+            forfeit1: false,
+            forfeit2: false,
+            status: MATCH_STATUS.before,
+        });
+        return match.get({ plain: true });
+    }
+
+    const results = [raw1, raw2];
+    if (results.some(result => FORFEIT_RESULTS.includes(result))) {
+        if (!results.every(result => FORFEIT_RESULTS.includes(result)) || !results.includes(FORFEIT_RESULT.lose)) {
+            badRequest(MESSAGES.invalidForfeit);
+        }
+        await match.update({
+            score1: null,
+            score2: null,
+            setCount: null,
+            forfeit1: raw1 === FORFEIT_RESULT.lose,
+            forfeit2: raw2 === FORFEIT_RESULT.lose,
+            status: MATCH_STATUS.finished,
+        });
         return match.get({ plain: true });
     }
 
@@ -128,7 +143,14 @@ async function updateScore(matchId: string, scoreData: any) {
         badRequest(MESSAGES.invalidScore([...winScores, ...loseScores].map(([own, opponent]) => `${own}-${opponent}`)));
     }
 
-    await match.update({ score1, score2, setCount, status: MATCH_STATUS.finished });
+    await match.update({
+        score1,
+        score2,
+        setCount,
+        forfeit1: false,
+        forfeit2: false,
+        status: MATCH_STATUS.finished,
+    });
     return match.get({ plain: true });
 }
 
@@ -136,5 +158,4 @@ module.exports = {
     init,
     updateScore,
     updateStatus,
-    saveForfeit,
 };

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { getProject, getSchedule } from "@/lib/api";
-import { saveForfeit, saveScore, updateMatchStatus } from "@/app/actions";
+import { saveScore, updateMatchStatus } from "@/app/actions";
 import { ConfirmForm } from "@/components/ConfirmForm";
 import { ErrorMessage, ProjectNav } from "@/components/ProjectNav";
 import {
   DEFAULT_SET_COUNT,
+  FORFEIT_RESULT,
   MATCH_STATUS,
   MATCH_STATUSES,
   MIN_SCORE,
@@ -29,8 +30,36 @@ function isForfeit(match: Match) {
   return match.forfeit1 || match.forfeit2;
 }
 
-function forfeitResult(isForfeitLoss: boolean) {
-  return translate(isForfeitLoss ? "schedule.forfeit.lose" : "schedule.forfeit.win");
+function resultValue(match: Match, score: number | null, isForfeitLoss: boolean) {
+  if (!isForfeit(match)) return score ?? "";
+  return isForfeitLoss ? FORFEIT_RESULT.lose : FORFEIT_RESULT.win;
+}
+
+function ResultSelect({
+  name,
+  defaultValue,
+  scoreOptions,
+}: {
+  name: string;
+  defaultValue: string | number;
+  scoreOptions: number[];
+}) {
+  return (
+    <select name={name} defaultValue={defaultValue}>
+      <option value="" />
+      {scoreOptions.map((score) => (
+        <option key={score} value={score}>
+          {score}
+        </option>
+      ))}
+      <option value={FORFEIT_RESULT.win}>
+        {translate("schedule.forfeit.win")}
+      </option>
+      <option value={FORFEIT_RESULT.lose}>
+        {translate("schedule.forfeit.lose")}
+      </option>
+    </select>
+  );
 }
 
 type Props = {
@@ -177,6 +206,8 @@ export default async function SchedulePage({ params, searchParams }: Props) {
                   : match.score1 !== null &&
                     match.score2 !== null &&
                     match.score2 > match.score1;
+                const result1 = resultValue(match, match.score1, match.forfeit1);
+                const result2 = resultValue(match, match.score2, match.forfeit2);
                 const hasScore = match.score1 !== null && match.score2 !== null;
                 const finishBlockReason = isForfeit(match)
                   ? translate("schedule.status.forfeit-save-required")
@@ -206,58 +237,32 @@ export default async function SchedulePage({ params, searchParams }: Props) {
                       ))}
                     </td>
                     <td>
-                      {isForfeit(match) ? (
-                        <form
-                          action={saveForfeit.bind(null, projectId, match.id)}
-                          className="score-form"
-                        >
-                          <span className="forfeit">
-                            {translate("schedule.forfeit.result", {
-                              result1: forfeitResult(match.forfeit1),
-                              result2: forfeitResult(match.forfeit2),
-                            })}
-                          </span>
-                          <button
-                            type="submit"
-                            className="small"
-                            disabled={isFinished(match)}
-                          >
-                            {translate("general.button.save")}
-                          </button>
-                        </form>
-                      ) : (
-                        <ConfirmForm
-                          key={`${match.score1}-${match.score2}`}
-                          action={saveScore.bind(null, projectId, match.id)}
-                          className="score-form"
-                          confirmMessage={
-                            match.status === MATCH_STATUS.before
-                              ? translate("schedule.score.confirm-before-match")
-                              : null
-                          }
-                        >
-                          <select name="score1" defaultValue={match.score1 ?? ""}>
-                            <option value="" />
-                            {scoreOptionsOf(match).map((score) => (
-                              <option key={score} value={score}>
-                                {score}
-                              </option>
-                            ))}
-                          </select>
-                          <span>-</span>
-                          <select name="score2" defaultValue={match.score2 ?? ""}>
-                            <option value="" />
-                            {scoreOptionsOf(match).map((score) => (
-                              <option key={score} value={score}>
-                                {score}
-                              </option>
-                            ))}
-                          </select>
-                          <button type="submit" className="small">
-                            {translate("general.button.save")}
-                          </button>
-                        </ConfirmForm>
-                      )}
+                      <ConfirmForm
+                        key={`${result1}-${result2}`}
+                        action={saveScore.bind(null, projectId, match.id)}
+                        className="score-form"
+                        confirmMessage={
+                          match.status === MATCH_STATUS.before &&
+                          !isForfeit(match)
+                            ? translate("schedule.score.confirm-before-match")
+                            : null
+                        }
+                      >
+                        <ResultSelect
+                          name="score1"
+                          defaultValue={result1}
+                          scoreOptions={scoreOptionsOf(match)}
+                        />
+                        <span>-</span>
+                        <ResultSelect
+                          name="score2"
+                          defaultValue={result2}
+                          scoreOptions={scoreOptionsOf(match)}
+                        />
+                        <button type="submit" className="small">
+                          {translate("general.button.save")}
+                        </button>
+                      </ConfirmForm>
                     </td>
                     <td>
                       <form className="status-switch">

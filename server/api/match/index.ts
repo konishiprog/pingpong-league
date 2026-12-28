@@ -28,15 +28,6 @@ module.exports = {
             }
         });
 
-        router.put('/api/matches/:matchId/forfeit', async function (req: Request, res: Response) {
-            try {
-                const updatedMatch = await runtime.match.saveForfeit(req.params.matchId);
-                res.status(200).send(updatedMatch);
-            } catch (error) {
-                sendError(res, error, runtime.logger);
-            }
-        });
-
         return router;
     },
 };
