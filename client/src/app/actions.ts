@@ -212,14 +212,6 @@ export async function saveScore(
   revalidatePath(path);
 }
 
-export async function saveForfeit(projectId: string, matchId: string) {
-  const path = projectPath(projectId, PROJECT_TAB.schedule);
-  await send(path, () =>
-    request(`/api/matches/${matchId}/forfeit`, { method: "PUT" }),
-  );
-  revalidatePath(path);
-}
-
 export async function updateMatchStatus(
   projectId: string,
   matchId: string,

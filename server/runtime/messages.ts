@@ -9,7 +9,7 @@ export const MESSAGES = {
     invalidMatchStatus: '試合の状態が正しくありません',
     scoreRequiredToFinish: 'スコアを入力してから試合終了にしてください',
     forfeitSaveRequired: '不戦の結果を保存してから試合終了にしてください',
-    notForfeitMatch: 'この試合は不戦ではありません',
+    invalidForfeit: '不戦は「不戦勝-不戦敗」「不戦敗-不戦勝」「不戦敗-不戦敗」のいずれかで選んでください',
     previousMatchNotFinished: '前の試合が終わってから試合中にしてください',
     noFreeTable: '空いている台がありません',
     settingRequired: '先に試合の設定を保存してください',

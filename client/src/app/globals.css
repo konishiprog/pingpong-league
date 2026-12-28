@@ -403,13 +403,8 @@ button:disabled {
   align-items: center;
   justify-content: center;
 }
-.forfeit {
-  color: #c62828;
-  font-weight: 700;
-  white-space: nowrap;
-}
 .score-form select {
-  width: 52px;
+  width: 88px;
   text-align: center;
 }
 .status-switch {
